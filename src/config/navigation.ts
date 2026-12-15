@@ -11,6 +11,7 @@ import {
   Radio,
   Settings,
   Swords,
+  Table2,
   Users,
   Wallet,
   type LucideIcon,
@@ -137,12 +138,28 @@ export const allNavItems: NavItem[] = [
   ...footerNavigation,
 ]
 
-/** Find the menu entry (and its section) for a route path. */
-export function findNavItem(pathname: string) {
+/** Routes with a header title but no sidebar entry (development tools) */
+export const hiddenNavItems: NavItem[] = import.meta.env.DEV
+  ? [{ label: 'Grid styleguide', path: '/styleguide/grid', icon: Table2 }]
+  : []
+
+function findExact(pathname: string) {
   for (const section of mainNavigation) {
     const item = section.items.find((i) => i.path === pathname)
     if (item) return { item, section: section.title }
   }
-  const item = footerNavigation.find((i) => i.path === pathname)
+  const item = [...footerNavigation, ...hiddenNavItems].find((i) => i.path === pathname)
   return item ? { item, section: undefined } : undefined
+}
+
+/**
+ * Find the menu entry (and its section) for a route path. Sub-routes such as
+ * /masters/village resolve to their parent entry (/masters).
+ */
+export function findNavItem(pathname: string) {
+  for (let path = pathname; path; path = path.slice(0, path.lastIndexOf('/'))) {
+    const match = findExact(path)
+    if (match) return match
+  }
+  return undefined
 }

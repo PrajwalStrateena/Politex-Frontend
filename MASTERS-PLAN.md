@@ -1,388 +1,438 @@
-# Masters module — plan (Step 0)
+# Masters module — plan (Step 0, revision 2)
 
-Status: **awaiting approval**. No code has been written. Baseline before any change:
-`npm run lint` clean, `npm run typecheck` clean, `vitest run` 3 files / 4 tests passing.
+Status: **approved** (font option a; other questions on the recommended defaults). **P1 done** — see §10.
+
+This revision follows the updated brief (Vite/Vitest tooling rules, no Playwright, no MSW).
 
 ---
 
-## 1. What is actually installed
+## 0. Current state of the repo
 
-| Library | Brief assumes | Installed |
+- **Git.** `git init` was run and the untouched project is committed as `c6a81b1 chore: baseline…`.
+  The local identity is `user.name=$USERNAME`, `user.email=ai@strateena.com`.
+- **Install.** The earlier install **did complete** (0 vulnerabilities). The uncommitted `package.json` /
+  `package-lock.json` changes are:
+  `material-react-table 3.2.1`, `@mui/material 7.3.11`, `@mui/icons-material 7.3.11`,
+  `@mui/x-date-pickers 8.29.6`, `@emotion/react 11.14.0`, `@emotion/styled 11.14.1`, `dayjs 1.11.23`,
+  `i18next 27.2.12`, `react-i18next 18.0.3`.
+  - `@playwright/test` was added earlier and has now been **uninstalled**, per this brief.
+  - These packages will be committed with P1 once you approve. If you'd rather not keep them,
+    `git checkout package.json package-lock.json && npm ci` reverts them.
+- **Health.** Lint, type-check and tests pass on the baseline (3 files, 4 tests).
+
+### Baseline build (`npm run build`, before any Masters code)
+
+| Output | Size | gzip |
 | --- | --- | --- |
-| react / react-dom | yes | **19.3.1** |
-| @mui/material | yes | **not installed** |
-| material-react-table | yes | **not installed** |
-| tailwindcss (+ @tailwindcss/vite) | yes | **4.3.5** |
-| @tanstack/react-query | yes | **5.108.6** (+ devtools) |
-| react-router | yes | **8.5.3** (`createBrowserRouter`, data router) |
-| react-hook-form / @hookform/resolvers | yes | **7.93.0 / 7.0.12** |
-| zod | yes | **4.6.7** |
-| i18next / react-i18next | yes | **not installed** |
-| vitest | yes | **5.1.2** (jsdom 29, Testing Library 16, jest-dom) |
-| state library (src/store) | — | **zustand 5.1.0** (`persist` → sessionStorage via `src/lib/storage.ts`) |
-| Playwright | "if present" | **not installed** |
-| Others present | | axios 1.22, sonner (toasts), lucide-react (icons), cva + clsx + tailwind-merge (`cn`), oxlint, prettier, TypeScript 7.0.2, Vite 8.4.1 |
+| `index.html` | 1.02 kB | 0.59 kB |
+| `assets/index-*.css` | 33.52 kB | 6.98 kB |
+| `assets/index-*.js` (single chunk: everything, including the dashboard) | **533.23 kB** | **163.98 kB** |
 
-Three facts that change the brief:
-
-1. **There is no Material UI in this project.** No MUI theme, no Emotion, and no CSS-layer setup for MUI.
-   All UI is Tailwind + `cva` primitives (`Button`, `Badge`, `Panel`, `StatTile`, `StatusLabel`).
-   "Use the existing MUI theme / layer setup" can't be done because neither exists. See Q1 and Q2.
-2. **There is no i18n.** Every label in the app is a hard-coded English string, including nav labels. See Q3.
-3. **The project is not a git repository** (`git status`: "not a git repository"). "Commit after each
-   phase" isn't possible yet. See Q5.
+The baseline **already** triggers Vite's ">500 kB chunk" warning. It's a pre-existing issue and I won't touch it.
+The target after each phase: this entry chunk stays ≤ 533.23 kB. All MUI, MRT and Masters code goes into lazy chunks.
 
 ---
 
-## 2. Conventions observed (I will follow these)
+## 1. Step 0 report
 
-- **Files:** kebab-case (`dashboard-page.tsx`, `use-element-width.ts`, `theme-store.ts`).
-  **Exception:** `src/api/apiClient.ts`, and the README says each domain gets `src/api/xxxApi.ts` (camelCase).
-- **Exports:** named exports only, no default exports. Function components (`export function X()`).
-  Props are declared as a local `interface XProps`. Each feature has a barrel `features/<name>/index.ts`
-  that is its public API, and pages import from `@/features/<name>`.
-- **Imports:** the `@/` alias, with `import type` (`verbatimModuleSyntax`).
-- **Strict TS:** `noUncheckedIndexedAccess`, `noUnused*`, `erasableSyntaxOnly`. No enums and no
-  parameter properties, so I'll use `as const` unions.
-- **Styling:** token classes only (`bg-card`, `text-muted-foreground`, `bg-critical`, `text-on-accent`…), and
-  **no `dark:` variants**. Each token has a light value in `@theme` and a dark value in the `.dark` block of
-  `src/styles/index.css`. Dense "terminal" look: `text-xs`/`text-[13px]`, `rounded-xl border bg-card shadow-card`
-  cards, `Panel` with a mono `code` badge. Focus style: `focus-visible:ring-2 focus-visible:ring-primary/50`.
-  Status is always icon + label (`StatusLabel`), never colour alone.
-- **Routes:** `src/app/router.tsx`. Every `NavItem` in `src/config/navigation.ts` automatically gets a
-  `PlaceholderPage` route (`placeholderRoutes = allNavItems.filter(path !== '/')`). Real pages are added as
-  children of the `AppLayout` route.
-- **Sidebar and header:** `mainNavigation: NavSection[]` (title + items `{label, path, icon, description?, badge?}`)
-  and `footerNavigation`. The header title comes from `findNavItem(pathname)`, which is an **exact match** (see §5).
-- **API:** components never touch axios. `apiClient.get/post/put/patch/delete` → body, errors are
-  normalised to `ApiError {status, code, message, details}`, and lists use `Paginated<T> {items, page, pageSize, total}`.
-  Per-domain file = types + `xxxService` + `xxxKeys` + `useXxx` React Query hooks.
-- **Tests:** co-located `*.test.tsx`, Vitest globals (`describe/it/expect`), Testing Library with
-  **role/name queries** (`getByRole('region', {name: /…/i})`). Short `it` sentences. Router-dependent
-  components get wrapped in `MemoryRouter`. `src/test/setup.ts` only imports jest-dom.
-- **Lint:** oxlint with react, jsx-a11y and import plugins. `no-console` warns, and so does `only-export-components`.
+### 1.1 Installed versions
+
+| Package | Version | Note |
+| --- | --- | --- |
+| react / react-dom | 19.3.1 | |
+| @mui/material | 7.3.11 | **newly added** (not in the original project) |
+| material-react-table | 3.2.1 | **newly added** |
+| tailwindcss / @tailwindcss/vite | 4.3.5 / 4.3.5 | |
+| @tanstack/react-query | 5.108.6 | + devtools |
+| react-router | 8.5.3 | `createBrowserRouter` data router |
+| react-hook-form / @hookform/resolvers | 7.93.0 / 7.0.12 | |
+| zod | 4.6.7 | |
+| i18next / react-i18next | 27.2.12 / 18.0.3 | **newly added** |
+| vitest | 5.1.2 | jsdom 29.1.1, `globals: true`, `css: true`, setup `src/test/setup.ts` |
+| @testing-library/react / user-event | 16.3.3 / 14.6.14 | + jest-dom 8 |
+| State library (`src/store`) | zustand 5.1.0 | `persist` → sessionStorage (`src/lib/storage.ts`) |
+| @fontsource/* | **not installed** | see Q3 |
+
+### 1.2 Script names (the ones I'll run after each phase)
+
+| Purpose | Command |
+| --- | --- |
+| Lint | `npm run lint` (→ `oxlint`) |
+| Type-check | `npm run typecheck` (→ `tsc -b`) |
+| Test | `npm run test:run` (→ `vitest run`; `npm test` is watch mode) |
+| Build | `npm run build` (→ `tsc -b && vite build`) |
+
+### 1.3 Differences between the brief and the repo
+
+| The brief says | The repo actually has | What I'll do |
+| --- | --- | --- |
+| "existing MUI theme" | **No MUI theme.** The original project had no MUI at all. | Create `src/styles/mui-theme.ts`, which bridges to the existing tokens (§3) |
+| "existing CSS layer setup (MUI layer before utilities)" | **None.** `index.css` is `@import 'tailwindcss'` + `@theme` + `@layer base`. | Add **one line** to `index.css` (Q1) |
+| ESLint config | **No ESLint.** Lint is **oxlint** (`.oxlintrc.json`: react, typescript, oxc, import, jsx-a11y). It already enforces `react/only-export-components` (Fast Refresh) and `react/exhaustive-deps`. | Follow the oxlint rules. No ESLint will be added. |
+| "existing loading fallback" | **None.** No `Suspense` or `lazy` anywhere. The only pulse is the "LIVE" dot. | Add `src/components/ui/page-loader.tsx` (token-styled skeleton) as the single fallback (Q4) |
+| "fonts come from @fontsource imported in the entry" | No @fontsource. `--font-sans: 'Inter', …` but Inter is **never loaded**, so the dashboard renders in the OS font today. | Q3 |
+| `.env` contents | `VITE_APP_NAME`, `VITE_API_BASE_URL`, `VITE_API_PROXY_TARGET`. No secrets. `.env` is gitignored. | Add `VITE_USE_MOCK_API=true` to `.env.example`, `env.ts`, `env.d.ts` and the README |
+| `/public/templates/` | `public/` only has `favicon.svg` | Create it (§6) |
+
+### 1.4 Conventions observed
+
+- **Path alias.** `@/` → `src/` (vite `resolve.alias` + tsconfig `paths`). Used in every cross-folder
+  import; sibling imports use `./`.
+- **Exports.** Named exports only, and every component is a `function` declaration.
+  Props live in a local `interface XProps`. Features expose a barrel (`features/dashboard/index.ts`),
+  and pages import from `@/features/<name>`.
+- **Files.** kebab-case. The exception is `src/api/apiClient.ts`; the README asks for `src/api/xxxApi.ts` per domain
+  (types + `xxxService` + `xxxKeys` + `useXxx` hooks), and components never call axios or `apiClient`.
+- **TypeScript.** Strict mode with `noUncheckedIndexedAccess`, `noUnused*`, `erasableSyntaxOnly` (no enums or
+  parameter properties) and `verbatimModuleSyntax` (`import type`).
+- **Styling.** Token classes only (`bg-card`, `text-muted-foreground`, `bg-critical`, `text-on-accent`,
+  `shadow-card`…), with **no `dark:` variants**. Dark values live in the `.dark` block, toggled on `<html>` by
+  `theme-store`. Status is always icon + label (`StatusLabel`). Focus style is
+  `focus-visible:ring-2 focus-visible:ring-primary/50`. Primitives use `cva` (`Button`, `Badge`) + `cn()`.
+- **Routes.** `router.tsx` auto-creates a `PlaceholderPage` route for every `allNavItems` entry except `/`.
+  Real pages are added as children of the `AppLayout` route. `PlaceholderPage` reads the nav item for its
+  icon, label and description.
+- **Navigation.** `mainNavigation: NavSection[]` + `footerNavigation`. The header title comes from
+  `findNavItem(pathname)`, which is an **exact match**, so `/masters/geography` would show "Not found" (§5).
+- **Tests.** Co-located files using Vitest globals, Testing Library **role + name queries**
+  (`getByRole('region', { name: /…/i })`), and one short `it` per behaviour. Router components are wrapped in
+  `MemoryRouter`. `src/test/setup.ts` only imports jest-dom.
+  jsdom lacks `matchMedia`, `ResizeObserver` and `IntersectionObserver`, so `use-element-width.ts` guards
+  against the missing `ResizeObserver`.
 
 ---
 
-## 3. Recommended approach for the grid stack (needs your decision, Q1)
+## 2. Approach
 
-**Option A (as briefed, recommended):** install the Material React Table stack. These are the exact packages
-because MRT has hard peer deps:
+- **Grid:** Material React Table 3.2.1 on MUI 7.3. I chose MUI 7 rather than 9 because MRT 3.x is tested on
+  v6/v7, and `@mui/x-date-pickers` is a hard peer dependency of MRT.
+- **Keeping the dashboard bundle flat:**
+  - Everything that imports MUI, MRT or i18next is reached only through `React.lazy`.
+  - `providers.tsx` and `main.tsx` get **no** MUI imports.
+  - A `MuiProvider` (StyledEngineProvider + ThemeProvider + LocalizationProvider) is mounted inside the lazy
+    masters and styleguide chunks.
+  - Lazy-loaded: `masters-page`, `master-detail-page`, `styleguide-grid-page` and `csv-import-dialog`.
+    The brief names only master-detail and the import dialog, but `masters-page` and the styleguide also pull in
+    MUI, so they must be lazy too or the entry chunk grows.
+- **`CssBaseline` is not used**, because it would restyle the dashboard.
 
-```
-material-react-table@3.2.1   @mui/material@^7.3   @mui/icons-material@^7.3
-@mui/x-date-pickers@^8       @emotion/react@^11  @emotion/styled@^11   dayjs@^1.11
-```
+---
 
-- **Why MUI 7 and not the latest MUI 9:** MRT 3.2.1 declares `@mui/material >=6` but was built and tested against
-  v6/v7. MUI 9 is outside what MRT has been tested with, and `@mui/x-date-pickers@9` requires MUI ≥7.3 anyway.
-  If MRT works cleanly on 9, I can bump it later.
-- **Bundle:** I'd lazy-load the Masters and styleguide routes (`lazy:` in the data router) and mount MUI's
-  providers only inside them. The dashboard bundle then stays unchanged and pays nothing for MUI.
-- **Theme bridge (new file `src/styles/mui-theme.ts`):** MUI palette, typography, shape and density read the
-  existing tokens, with `colorSchemes` + `colorSchemeSelector: '.dark'` so MUI follows `theme-store`'s class.
-  No `CssBaseline`, because it would reset the dashboard. I'll confirm after install whether MUI 7's
-  CSS-variable mode accepts `oklch(...)`/`var(--color-*)` palette values with `alpha()` manipulation. If it
-  doesn't, I'll resolve the tokens to concrete values at runtime when the theme changes.
-- **Tailwind over MUI without `!important`:** `<StyledEngineProvider enableCssLayer>` puts Emotion styles in
-  `@layer mui`, and **one line** is added at the top of `src/styles/index.css`:
-  `@layer theme, base, mui, components, utilities;`. Utilities then beat MUI by layer order.
-  This is the only theme-file change in this approach. It's unavoidable, because no layer setup exists today.
+## 3. MUI theme bridge and CSS layers
 
-**Option B (alternative):** `@tanstack/react-table` (1 dependency, which MRT uses internally anyway) + Tailwind
-+ the existing `cva` primitives. This matches the codebase, which has zero MUI today, and adds about 10× less
-JavaScript. The cost: I hand-build the column menu, pinning UI, dialog focus-trap, combobox (async, multi and
-cascading select) and the date filter. That adds roughly one extra phase of work and more accessibility
-surface to own.
+1. **CSS layers (needs approval, Q1).** I'd add one line at the top of `src/styles/index.css`:
+   `@layer theme, base, mui, components, utilities;`. With `<StyledEngineProvider enableCssLayer>`, Emotion
+   output goes into `@layer mui`, so Tailwind utilities override MUI **without `!important`**.
+   No other line of `index.css` changes.
+2. **Palette must be concrete colours.** MRT calls `alpha()` / `darken()` / `lighten()` on
+   `theme.palette.primary.main`, `background.default`, `warning.*` and `info.main` (verified in
+   `material-react-table/dist/index.esm.js`). MUI's colour helpers can't parse `var(--…)` or `oklch(…)`, so:
+   - `mui-theme.ts` reads the tokens with `getComputedStyle(document.documentElement)`.
+   - It converts `oklch` → `rgb` with a ~20-line pure function in `src/lib/color.ts` (unit-tested).
+   - It rebuilds the theme when `theme-store` changes, which also gives `palette.mode` light/dark.
+   - Token → MUI mapping:
+
+     | MUI palette | Token |
+     | --- | --- |
+     | `primary` | `--color-primary` |
+     | `background.paper` | `card` |
+     | `background.default` | `background` |
+     | `text.primary` / `text.secondary` | `foreground` / `muted-foreground` |
+     | `divider` | `border` |
+     | `error` / `warning` / `success` | `critical` / `warning` / `good` |
+     | `info` | `series-1` |
+
+   - Typography inherits `--font-sans`, and the shape radius matches `rounded-lg`.
+   - No new colour values are introduced.
 
 ---
 
 ## 4. File list
 
-`(new)` unless marked `(edit)`.
+`(new)` unless marked `(edit)`. Component files export components only. Hooks, constants, configs and types go
+in their own files (Fast Refresh / `only-export-components`).
 
-### P1 — DataGrid and helpers
+### P1 — DataGrid, cells, styleguide
 ```
 src/components/data-grid/
-  data-grid.tsx              MRT wrapper: server mode, URL state, states, mobile cards
-  data-grid-toolbar.tsx      search, filters, saved views, density, columns, export, toolbarActions
-  data-grid-bulk-bar.tsx     sticky bar: "N selected", bulk actions, clear
-  data-grid-cards.tsx        <768px stacked-card renderer (split out to keep data-grid.tsx readable)
-  data-grid-states.tsx       skeleton / empty (with CTA) / error (with Retry)
-  use-grid-url-state.ts      GridQuery <-> URLSearchParams (namespaced, push vs replace)
-  cells.tsx                  statusChip, priorityChip, dateCell, slaCell, maskedCell
-  saved-views.ts             ViewStore interface + localStorage implementation
-  types.ts                   GridColumn, GridQuery, GridResult, actions, permissions
+  data-grid.tsx               MRT wrapper (component only)
+  data-grid-toolbar.tsx       search, filters, saved views, density, columns, export, toolbarActions
+  data-grid-bulk-bar.tsx      "N selected" + bulk actions + clear
+  data-grid-cards.tsx         <768px stacked cards
+  data-grid-states.tsx        skeleton / empty with CTA / error with Retry
+  cells.tsx                   StatusChip, PriorityChip, DateCell, SlaCell, MaskedCell (components)
+  cell-renderers.ts           statusChip(), priorityChip()… column `Cell` factories (non-component exports)
+  use-grid-url-state.ts       GridQuery <-> URLSearchParams
+  use-grid-export.ts          all-pages CSV export
+  saved-views.ts              ViewStore interface + localStorage store
+  types.ts                    GridColumn, GridQuery, GridResult, actions, permissions
   index.ts
-  data-grid.test.tsx  use-grid-url-state.test.ts  cells.test.tsx  saved-views.test.ts
-src/components/ui/
-  dialog.tsx, confirm-dialog.tsx   thin token-styled wrappers over MUI Dialog (reused by P2)
-src/hooks/use-media-query.ts       (if MUI's useMediaQuery isn't used directly)
-src/lib/csv.ts (+ csv.test.ts)     RFC-4180 parse (quotes, CRLF, BOM, Devanagari), validate, export (UTF-8 BOM for Excel)
-src/lib/permissions.ts             Permission type + can() helper (see Q6)
-src/store/session-store.ts         mock current user/role (zustand), used by permissions
-src/styles/mui-theme.ts            token bridge (Option A)
-src/app/mui-provider.tsx           StyledEngineProvider(enableCssLayer) + ThemeProvider + LocalizationProvider
-src/pages/styleguide-grid-page.tsx DataGrid in loading / empty / error / selected states (dev only)
-src/test/render.tsx                renderWithProviders(ui, {route}): QueryClient(retry:false) + router + i18n + MUI
-src/test/setup.ts         (edit)   add matchMedia + ResizeObserver stubs (jsdom lacks them)
-src/styles/index.css      (edit)   one @layer order line (Option A only)
-src/app/router.tsx        (edit)   /styleguide/grid (DEV only, lazy)
+  data-grid.test.tsx  use-grid-url-state.test.ts  saved-views.test.ts  cells.test.tsx
+src/components/ui/page-loader.tsx      shared Suspense fallback (Q4)
+src/components/ui/confirm-dialog.tsx   reused by P2
+src/app/mui-provider.tsx               StyledEngineProvider(enableCssLayer) + ThemeProvider + LocalizationProvider
+src/styles/mui-theme.ts                token bridge
+src/lib/color.ts (+ .test.ts)          oklch → rgb
+src/lib/csv.ts (+ .test.ts)            RFC 4180 parse (quotes, CRLF, BOM, Devanagari), validate, export (UTF-8 BOM)
+src/lib/permissions.ts                 Permission type + can()
+src/store/session-store.ts             mock current role (admin/operator/viewer)
+src/i18n/index.ts, src/i18n/locales/{en,hi,mr}/{common,grid}.json   (only loaded by the lazy chunks)
+src/pages/styleguide-grid-page.tsx     DEV only: loading, empty, error, selected states + role and failure toggles
+src/test/render-with-providers.tsx     MUI theme + QueryClient(retry: false) + MemoryRouter + i18n
+src/test/setup.ts          (edit)      matchMedia, ResizeObserver, IntersectionObserver mocks
+src/styles/index.css       (edit)      the @layer order line (Q1)
+src/app/router.tsx         (edit)      lazy /styleguide/grid behind import.meta.env.DEV
+src/config/navigation.ts   (edit)      prefix-matching findNavItem + DEV-only hidden entry for the styleguide title
 ```
 
 ### P2 — MasterGrid, dialogs, CSV import, mock adapter
 ```
-src/types/masters.ts                 MasterRecord base, entity types, ListParams, ImportResult (OpenAPI-replaceable)
-src/api/mastersApi.ts                PUBLIC entry (README convention): picks the client, masterKeys, React Query hooks.
-                                     Swapping to the real backend = change one line in this file.
-src/api/masters/masters-client.ts    MastersClient interface + REST implementation over apiClient
-src/api/masters/mock-adapter.ts      in-memory: 300 ms latency, filter/sort/paginate, error simulation
-src/api/masters/seed/geography.ts  seed/catalog.ts (categories, departments, officers, lookups)  seed/admin.ts
+src/types/masters.ts                   MasterRecord, entity types, ListParams, ImportResult (OpenAPI-replaceable)
+src/lib/env.ts             (edit)      VITE_USE_MOCK_API: z.stringbool().default(true)
+src/types/env.d.ts         (edit)      declare VITE_USE_MOCK_API
+.env.example, README.md    (edit)      document VITE_USE_MOCK_API
+src/api/masters/masters-client.ts      MastersClient interface + REST implementation over apiClient
+src/api/masters/mock-adapter.ts        in-memory store, 300 ms latency, filter/sort/paginate, failure flag
+src/api/masters/index.ts               picks the client from env.VITE_USE_MOCK_API (the one-file swap)
+src/api/masters/seed/{geography,catalog,people,lookups}.ts
 src/api/masters/mock-adapter.test.ts
+src/api/mastersApi.ts                  README convention: masterKeys + React Query hooks over api/masters
 src/features/masters/
-  define-master.ts                   defineMaster<T>() + MasterConfig/FieldDef types
-  components/master-grid.tsx         DataGrid + add/edit/duplicate/deactivate/delete-if-safe/import/template
-  components/master-form-dialog.tsx  generated from `fields` (RHF + zod)
-  components/form-fields.tsx         text, number, select, multi-select, async-select, cascading-select,
-                                     switch, textarea, language-pair
-  components/csv-import-dialog.tsx   file → map columns → preview 20 → errors (line, reason) → import valid / download errors
-  hooks/use-master-mutations.ts      create/update/setActive/remove with cache invalidation + sonner toasts
+  define-master.ts                     defineMaster() + MasterConfig / FieldDef types
+  components/master-grid.tsx
+  components/master-form-dialog.tsx
+  components/form-fields.tsx           one renderer per field type
+  components/csv-import-dialog.tsx     lazy (React.lazy + Suspense + PageLoader)
+  components/csv-worker.ts             new Worker(new URL('./csv-worker.ts', import.meta.url), { type: 'module' })
+  hooks/use-master-mutations.ts, hooks/use-csv-parse.ts (main thread ≤ 5,000 rows, Worker above that)
   index.ts
-  *.test.tsx (form schema, csv import flow, master-grid smoke)
+  master-form-dialog.test.tsx, csv-import-dialog.test.tsx, define-master.test.ts (schemas)
+public/templates/*.csv                 see §6
 ```
 
-### P3 — Geography, Category, Department and routing
+### P3 — Geography, Category, Department + routing
 ```
-src/features/masters/components/geo-tree.tsx         ARIA treeview, lazy children, search with path expansion
-src/features/masters/components/geography-screen.tsx tree + breadcrumb + counts + child grid; Add child / Move
-src/features/masters/components/master-list-nav.tsx  left list of masters (collapses to a select on mobile)
+src/features/masters/components/geo-tree.tsx, geography-screen.tsx, master-list-nav.tsx, officer-grid.tsx
 src/features/masters/configs/{geography,complaint-category,department,officer}.ts
-src/features/masters/configs/index.ts                registry: key → config (lazy-importable)
-src/pages/masters-page.tsx                           /masters → redirect to the first master (or an index list, Q8)
-src/pages/master-detail-page.tsx                     /masters/:key → registry lookup → MasterGrid or custom screen; 404 for unknown key
-src/app/router.tsx        (edit)   lazy masters routes; exclude /masters from placeholderRoutes
-src/config/navigation.ts  (edit)   add the Masters item; make findNavItem prefix-match (see §5)
+src/features/masters/configs/index.ts  registry
+src/pages/masters-page.tsx             /masters → redirect to /masters/geography
+src/pages/master-detail-page.tsx       /masters/:key → registry lookup; unknown key → NotFoundPage
+src/app/router.tsx         (edit)      lazy masters routes; /masters dropped from placeholderRoutes
+src/config/navigation.ts   (edit)      Masters nav item
 ```
 
-### P4 — Remaining masters, i18n, polish
+### P4 — Remaining masters, i18n, a11y and responsive pass, tests, docs
 ```
 src/features/masters/configs/{priority,status,channel,language,user,role,cadre-member,scheme,holiday,message-template}.ts
-src/features/masters/components/placeholder-chips.tsx   {ticket_no}… insert-at-cursor chips + unknown-placeholder validation
-src/i18n/index.ts, src/i18n/locales/{en,hi,mr}/{common,grid,masters}.json   (Q3)
-src/components/ui/language-switcher.tsx                  (Q4: where it lives)
+src/features/masters/components/placeholder-chips.tsx
+src/i18n/locales/{en,hi,mr}/masters.json
 docs/masters.md
-e2e/*.spec.ts, playwright.config.ts                      (only if Q7 = yes)
+tests: add-village, edit-category, import-with-bad-row, filter-and-export (component tests, no Playwright)
 ```
 
 ---
 
-## 5. Route and navigation changes (all small)
+## 5. Routes and navigation (minimal edits)
 
-- `navigation.ts`: add `{ label: 'Masters', path: '/masters', icon: Database, description }` in a new
-  **"Administration"** section, placed after "Operations" (Q8).
-- `findNavItem` is an exact match today, so `/masters/geography` would show **"Not found"** in the header.
-  The fix is to fall back to the longest `path + '/'` prefix match. That's a 3-line change, and no existing
-  route has sub-paths, so nothing else is affected. `NavLink` already highlights on prefix.
-- `/styleguide/grid` isn't in the sidebar, so I'll add a tiny DEV-only `hiddenNavItems` list that
-  `findNavItem` also searches. This gives the header a title without showing a menu entry.
-- `router.tsx`: `placeholderRoutes` skips `/masters`, and I add the following, using the data router's `lazy`
-  so MUI and the masters code split away from the dashboard:
-  ```
-  { path: 'masters', lazy: → MastersPage }          // redirects to /masters/geography
-  { path: 'masters/:key', lazy: → MasterDetailPage }
-  ...(import.meta.env.DEV ? [{ path: 'styleguide/grid', lazy: → StyleguideGridPage }] : [])
-  ```
-  All other placeholders stay unchanged.
+```ts
+// router.tsx
+const MastersPage = lazy(() => import('@/pages/masters-page').then((m) => ({ default: m.MastersPage })))
+// …same for MasterDetailPage and StyleguideGridPage; each element is wrapped in <Suspense fallback={<PageLoader />}>
+placeholderRoutes = allNavItems.filter((i) => i.path !== '/' && i.path !== '/masters')
+children: [
+  …,
+  { path: 'masters', element: <MastersPage /> },
+  { path: 'masters/:key', element: <MasterDetailPage /> },
+  ...(import.meta.env.DEV ? [{ path: 'styleguide/grid', element: <StyleguideGridPage /> }] : []),
+]
+```
+
+- **`navigation.ts`.** Add the Masters item (`Database` icon) in a new **"Administration"** section (Q6).
+  `findNavItem` falls back to the longest `path + '/'` prefix, which is a 3-line change; no existing route has
+  sub-paths. A DEV-only hidden entry gives `/styleguide/grid` a header title without adding a sidebar link.
+- **No layout component changes.** The language switcher sits in the Masters toolbar (Q5).
 
 ---
 
-## 6. Component APIs
+## 6. Component and API contracts
 
 ### 6.1 `DataGrid<T>`
 ```ts
-export interface GridQuery {
-  page: number                // 0-based internally, 1-based in the URL
-  pageSize: number            // 10 | 25 | 50 | 100, default 25
-  sort: { id: string; desc: boolean }[]
-  search: string
-  filters: Record<string, string | string[]>
-}
-export interface GridResult<T> { rows: T[]; total: number }
-
-export type GridColumn<T extends object> = MRT_ColumnDef<T> & {
-  sensitive?: boolean          // masked unless permissions.reveal; masked in export too
+interface GridQuery { page: number; pageSize: number; sort: { id: string; desc: boolean }[];
+                      search: string; filters: Record<string, string | string[]> }
+type GridColumn<T> = MRT_ColumnDef<T> & {
+  sensitive?: boolean                    // masked by default; masked in export unless reveal permission
   filter?: { type: 'text' | 'select' | 'multi-select' | 'boolean' | 'date-range'; options?: Option[] }
-  card?: 'title' | 'subtitle' | 'badge' | 'meta' | 'hidden'   // role in the <768px card
+  card?: 'title' | 'subtitle' | 'badge' | 'meta' | 'hidden'
 }
-
-export interface DataGridProps<T extends object> {
-  /** Stable id: namespaces URL params and saved views. (added: needed for two grids on one page) */
-  id: string
+interface DataGridProps<T> {
   columns: GridColumn<T>[]
-  fetcher: (query: GridQuery) => Promise<GridResult<T>>
-  queryKey: QueryKey                        // query = [...queryKey, gridQuery]
+  fetcher: (q: GridQuery) => Promise<{ rows: T[]; total: number }>
+  queryKey: QueryKey
   rowId: (row: T) => string
   toolbarActions?: ReactNode
-  rowActions?: (row: T) => GridRowAction<T>[]   // {label, icon, onClick, hidden?, destructive?}
-  bulkActions?: GridBulkAction<T>[]             // {label, icon, onClick(rows), destructive?}
+  rowActions?: (row: T) => RowAction<T>[]
+  bulkActions?: BulkAction<T>[]
   onRowClick?: (row: T) => void
-  savedViews?: boolean | ViewStore              // true → localStorage store
+  savedViews?: boolean | ViewStore
   initialState?: Partial<GridQuery> & { columnVisibility?; columnPinning?; density? }
   permissions?: { export?: boolean; reveal?: boolean; select?: boolean }
   exportFileName?: string
-  // additions (please confirm):
-  syncUrl?: boolean                             // default true; false for nested grids (officers in a detail panel)
-  renderDetailPanel?: (row: T) => ReactNode     // needed for department → officers
+  // additions — Q7
+  id: string                             // URL param namespace + saved-view namespace
+  syncUrl?: boolean                      // default true; false for the nested officer grid
+  renderDetailPanel?: (row: T) => ReactNode
   empty?: { title: string; description?: string; action?: ReactNode }
-  getRowLabel?: (row: T) => string              // accessible name for row checkboxes and cards
 }
 ```
-Behaviour:
-- **Server mode:** MRT `manualPagination/Sorting/Filtering` + `useQuery({placeholderData: keepPreviousData})`.
-- **URL:** `?{id}.q=&{id}.sort=name,-code&{id}.page=2&{id}.size=50&{id}.f.status=active`. Typing in search
-  debounces 300 ms and uses `replace`. Page, sort and filter changes use `push`, so Back steps through them.
-  Unknown or invalid params are dropped by a zod parse.
-- **Defaults:** compact density, sticky header (max-height container), column pinning (select + actions pinned),
-  visibility menu, density toggle, row selection → bulk bar, and MRT keyboard navigation (arrow keys between
-  cells, Enter = row click).
-- **Export:** fetches every page with the current query, in chunks of 500, then calls `lib/csv.ts` → download.
-  It respects column visibility and masking.
-- **Saved views:** `interface ViewStore { list(gridId); save(gridId, view); remove(gridId, viewId) }`, where a
-  view is `{id, name, query, columnVisibility, columnOrder, columnPinning}`.
-- **States:** skeleton rows that match the column count, an empty state with a CTA (e.g. "Add village"), and an
-  error state showing the `ApiError` message with a Retry button.
-- **Accessibility:** `aria-live="polite"` "Showing 1–25 of 412". Every icon button has an aria-label. Focus rings
-  use the existing token ring. Masked values show `•••• 3210` with a "Reveal" button only when permitted.
-- **<768px:** a card list built from `card` roles, with a selection checkbox, row actions in a menu, and the same
-  pagination.
 
-### 6.2 `defineMaster` and `MasterGrid`
+**Behaviour**
+- **Server mode.** `manualPagination/Sorting/Filtering` + `useQuery({ placeholderData: keepPreviousData })`.
+- **Row virtualization** is off by default (pages are ≤ 100 rows) and always off under Vitest, so rows render in tests.
+- **URL state.** Params look like `?{id}.q=&{id}.sort=name,-code&{id}.page=2&{id}.size=50&{id}.f.status=active`.
+  - Search is debounced 300 ms and uses `replace`. Page, sort and filter changes use `push`, so Back works.
+  - Params are parsed with zod; bad values fall back to defaults.
+- **Defaults.** Compact density, sticky header, select and actions columns pinned, visibility menu, density
+  toggle, MRT keyboard cell navigation, and Enter opens the row.
+- **Export.** Fetches all pages of the current query in chunks of 500, then `lib/csv.ts` → download.
+  Masked columns stay masked unless the user has reveal permission.
+- **Saved views.** `ViewStore { list(gridId); save(gridId, view); remove(gridId, id) }`, backed by localStorage.
+- **Accessibility.** `aria-live="polite"` "Showing 1–25 of 412". Every icon button is labelled, and focus rings
+  use the existing ring token.
+- **Below 768px** rows render as stacked cards.
+
+### 6.2 `defineMaster`
 ```ts
-export function defineMaster<T extends MasterRecord, I = Partial<T>>(config: {
-  key: string                         // URL segment: /masters/:key
-  titleKey: string                    // i18n key
-  columns: GridColumn<T>[]
-  fields: FieldDef<I>[]
-  schema: z.ZodType<I>
-  api: MasterApi<T, I>
-  defaultSort: { id: string; desc?: boolean }
-  permissions?: { create?: Permission; update?: Permission; deactivate?: Permission; delete?: Permission;
-                  import?: Permission; export?: Permission; reveal?: Permission }
-  importMapping?: Record<string /* CSV header */, keyof I & string>   // also drives the template download
-  hasHierarchy?: boolean              // parentId-aware (category > subcategory; geography uses its own screen)
-  readOnly?: boolean                  // status / channel / language (Q9)
-  detailPanel?: (row: T) => ReactNode // department → officers
-  icon?: LucideIcon; group?: string   // for master-list-nav
-}): MasterConfig<T, I>
-
-type FieldDef<I> = { name: keyof I & string; labelKey: string; required?: boolean; helpKey?: string;
-                     colSpan?: 1 | 2; hidden?: (values: I) => boolean } & (
+defineMaster<T extends MasterRecord, I>({
+  key, titleKey, columns, fields, schema, api, defaultSort,
+  permissions?,         // { create, update, deactivate, delete, import, export, reveal } → Permission keys
+  importMapping?,       // { 'CSV header': field }
+  hasHierarchy?,        // parentId-aware (category > subcategory)
+  readOnly?,            // Q8
+  detailPanel?, icon?, group?,
+})
+type FieldDef = { name; labelKey; required?; helpKey?; colSpan?: 1 | 2; hidden?: (v) => boolean } & (
   | { type: 'text' | 'textarea' | 'number' | 'switch' }
   | { type: 'select' | 'multi-select'; options: Option[] }
   | { type: 'async-select'; load: (q: string) => Promise<Option[]>; multiple?: boolean }
-  | { type: 'cascading-select'; levels: { name: string; labelKey: string; load: (parentId?: string) => Promise<Option[]> }[] }
-  | { type: 'language-pair'; locales: ('hi' | 'mr')[] }   // value: { en, hi?, mr? }; local fields lang="hi"/"mr"
-)
+  | { type: 'cascading-select'; levels: { name; labelKey; load: (parentId?: string) => Promise<Option[]> }[] }
+  | { type: 'language-pair'; locales: ('hi' | 'mr')[] })   // { en, hi?, mr? }; inputs carry lang="hi"/"mr"
 ```
-`MasterGrid` gives every master the following:
-- search, filter, sort, add, edit, **duplicate** (opens Add prefilled with `code` cleared), active/inactive
-  toggle + status filter, deactivate with confirm
-- **delete only when `usageCount === 0`**, otherwise the action becomes "Deactivate" with a note on why
-- CSV import, template download (headers from `importMapping` + one example row), export
 
-### 6.3 Mock API — `MastersClient`
-The brief's interface plus four methods the requirements imply (please confirm):
+`MasterGrid` gives every master the following:
+- search, filter, sort, add, edit, duplicate (copies the row with `code` cleared)
+- an active/inactive toggle and a status filter, plus deactivate with a confirm dialog
+- delete only when `usageCount === 0`; otherwise only deactivate is offered, with the reason shown
+- CSV import, template download and export
+
+### 6.3 Mock API — the brief's interface plus additions (Q7)
 ```ts
 interface MasterApi<T, I> {
-  list(params: ListParams): Promise<Paginated<T>>     // reuses the existing Paginated<T> envelope
-  get(id: string): Promise<T>
-  create(input: I): Promise<T>
-  update(id: string, input: I): Promise<T>
-  deactivate(id: string): Promise<T>
-  activate(id: string): Promise<T>                    // + for the active/inactive toggle
-  remove(id: string): Promise<void>                   // + rejects with ApiError 409 IN_USE when referenced
-  importCsv(rows: I[], opts: { validOnly: boolean }): Promise<ImportResult>   // {created, updated, failed[{line, reason}]}
+  list(p: ListParams): Promise<Paginated<T>>   // reuses the existing Paginated<T> from apiClient.ts
+  get(id); create(input); update(id, input); deactivate(id)
+  activate(id)                                 // + toggle back
+  remove(id)                                   // + rejects ApiError 409 'IN_USE' if referenced
+  importCsv(rows, { validOnly }): Promise<ImportResult>   // { created, updated, failed: { line, reason }[] }
 }
 interface GeographyApi extends MasterApi<GeoNode, GeoInput> {
-  children(parentId: string | null, params?: ListParams): Promise<Paginated<GeoNode>>   // + lazy tree
-  path(id: string): Promise<GeoNode[]>                // + breadcrumb / search expansion
-  move(id: string, newParentId: string): Promise<GeoNode>   // + Move
-  searchTree(q: string): Promise<GeoNode[]>           // + search hits with their paths
+  children(parentId | null, p?); path(id); move(id, newParentId); searchTree(q)   // + tree support
 }
 ```
-- The `DataGrid` fetcher stays `{rows, total}` as briefed, and `MasterGrid` adapts `Paginated<T>` to it.
-- The mock throws the same `ApiError` class as `apiClient`, so the UI paths are identical.
-- **Error simulation:** `localStorage['mock:failRate']` (0–1) or `?mockFail=1`, plus a toggle on the styleguide page.
-- **Latency** is 300 ms and configurable, and set to 0 in tests.
-- **Seed:** 1 state (Maharashtra); 2 districts (Pune, Nashik); 6 talukas; **12 gram panchayats (assumed, Q10)**;
-  40 villages; 1 ULB (under Pune) with 4 prabhags, 12 wards and 30 booths; 20 categories (≈5 parents +
-  15 subcategories) with en/hi/mr; 8 departments; 25 officers; and small fixed lists for the lookups.
-  LGD/Census/EC codes are **synthetic but well-formed**, not real codes.
+- **Errors.** The mock throws the same `ApiError` as `apiClient`.
+- **Latency** is 300 ms, set to 0 in tests.
+- **Failure simulation.** `localStorage['mock:failRate']` (0–1), with a toggle on the styleguide page.
+- **The one-file switch** is `src/api/masters/index.ts`:
+  `export const mastersClient = env.VITE_USE_MOCK_API ? mockMastersClient : restMastersClient`.
+- **Seed** follows the brief. Gram panchayats aren't specified, so I'd use **12 (2 per taluka)** (Q9).
+  The ULB sits under Pune. Booths sit under wards.
+  LGD, Census and EC codes are **synthetic**, well-formed but not real.
+
+### 6.4 CSV
+- **Parsing.** `lib/csv.ts` contains pure functions, tested directly.
+  - Files of **5,000 data rows or fewer** parse on the main thread.
+  - Larger files go to `csv-worker.ts`, which imports the same `lib/csv.ts`.
+  - Rows are counted by a fast newline scan after reading the file.
+  - jsdom has no `Worker`, so tests cover the parse functions plus a hook test with the Worker stubbed.
+- **Templates (Q2).** Fetched from `/templates/{key}.csv`. I'll ship static templates for every importable master
+  in `public/templates/`, plus a unit test asserting each template's headers equal the config's `importMapping`
+  keys (catches drift). If a template is missing (404), the dialog generates one from `importMapping`.
+  This keeps the "new master = one config file" promise, with a static template optional.
 
 ---
 
-## 7. Assumptions (I'll proceed on these unless you say otherwise)
+## 7. Assumptions
 
-1. "EMS" masters are grievance-management masters. The app shell is branded POLITEX, and I'm leaving the branding alone.
-2. i18n covers **only the new data-grid and masters code**. I won't translate the dashboard, sidebar or header.
-   The nav label "Masters" stays English like its siblings.
-3. Saved views use **localStorage** as briefed, unlike existing preferences, which use sessionStorage.
-4. Dates are formatted with `Intl` in the active locale (`en-IN`, `hi-IN`, `mr-IN`). `src/lib/format.ts` stays untouched.
-5. CSV parsing and export are written in-house in `src/lib/csv.ts`, so there's no PapaParse dependency.
-6. The geography tree is a custom ARIA `tree`, so there's no `@mui/x-tree-view` dependency.
-7. MUI providers wrap only the lazy masters and styleguide routes. `providers.tsx` gets no MUI changes.
-8. **Devanagari font:** Inter (which isn't actually loaded, it relies on being installed) has no Devanagari glyphs, so
-   the browser falls back to the OS font. I'd append `'Nirmala UI', 'Noto Sans Devanagari'` to `--font-sans`.
-   That's a one-token change, and I'll only make it if you agree (Q11).
-9. Booths sit only under wards (urban), as the seed implies. "Move" only lets a node move to a parent of the correct level.
-10. "Users & roles" are two configs (`user`, `role`). Role has a permission multi-select. User has role
-    async-select + department + masked mobile.
-11. The message-template placeholders allowed are `{ticket_no} {citizen_name} {category} {department}
-    {officer_name} {due_date} {status} {link}`. Unknown placeholders fail validation.
+1. i18n covers only the new grid and masters code. The dashboard, sidebar and header stay English.
+   The "Masters" nav label is English like its siblings.
+2. Saved views use localStorage (as briefed). Existing preferences stay in sessionStorage.
+3. Dates use `Intl` in the active locale (`en-IN` / `hi-IN` / `mr-IN`). `src/lib/format.ts` is untouched.
+4. There's no PapaParse and no `@mui/x-tree-view`: the CSV parser and ARIA tree are in-house.
+5. Permissions use a mock `session-store` role (admin / operator / viewer), switchable on the styleguide page.
+   Keys look like `masters.<key>.<action>` and `pii.reveal`.
+6. "Users & roles" are two configs, `user` and `role`.
+7. Template placeholders: `{ticket_no} {citizen_name} {category} {department} {officer_name} {due_date}
+   {status} {link}`. Unknown ones fail validation.
+8. Manual check at 1440 and 390 widths, light and dark: I have no browser tool in this session, so I'll review
+   layouts via the dev server plus code. **I'm not asking for a screenshot tool**, but say if you'd like one.
 
 ---
 
-## 8. Questions (blocking items are marked ●)
+## 8. Questions (● = blocks P1)
 
-- **● Q1 Grid stack.** Option A (install the 7 MUI/MRT packages in §3, pinned to MUI 7) or Option B
-  (`@tanstack/react-table` only, Tailwind-native)? I recommend **A**, because it's what you briefed and it gives
-  accessible dialogs, comboboxes and menus for free. Choose **B** if you'd rather keep MUI out of a codebase that
-  doesn't use it today.
-- **● Q2 CSS layers.** With A, can I add the single `@layer theme, base, mui, components, utilities;` line to
-  `src/styles/index.css`? Tailwind can't beat Emotion without `!important` otherwise.
-- **● Q3 i18n.** Can I install `i18next@27` + `react-i18next@18`? And should locale files live in `src/i18n/locales/{en,hi,mr}/*.json`?
-- **Q4 Language switcher.** Put it in `HeaderActions` (this touches a layout component, with a tiny change), or
-  only on the Masters page toolbar? I'd default to the **Masters toolbar**, to keep the layout untouched.
-- **● Q5 Git.** Can I run `git init` and make a **baseline commit of the current code** before P1, so each phase
-  commit is a clean diff? `.gitignore` already exists, and I'll check it excludes `.env` and `dist` first.
-- **Q6 Permissions.** No auth or permission model exists. Is it OK to use a mock `session-store` (role: admin /
-  operator / viewer) plus a dev-only role switcher on the styleguide page? Permission keys would look like
-  `masters.department.update` and `pii.reveal`.
-- **● Q7 Playwright.** It isn't installed. Can I add `@playwright/test` + the Chromium browser (≈150 MB download)?
-  It's also how I'd take the 1440/390, light/dark screenshots. Without it I'll skip the e2e specs and the
-  screenshot pass, and say so.
-- **Q8 Navigation.** Is a new "Administration" sidebar section OK, or would you rather Masters go into
-  "Operations" or next to Settings in the footer? Should `/masters` redirect to `/masters/geography`, or show an
-  overview of all masters with counts?
-- **Q9 Read-only masters.** "Done means every master supports add/edit/deactivate/import" conflicts with
-  status, channel and language being read-only. I'll exempt those three from mutations and import, but they still
-  get search, filter, sort and export. OK?
-- **Q10 Seed.** The gram-panchayat count isn't given. Is 12 (2 per taluka) fine? Should the ULB sit under Pune district?
-- **Q11 Font.** Can I append the Devanagari fallbacks to `--font-sans` (one token)?
-- **Q12 Grid prop additions.** Do `id`, `syncUrl`, `renderDetailPanel`, `empty` and `getRowLabel` on DataGrid,
-  and `activate/remove/children/path/move/searchTree` on the API, look right?
+- **● Q1 CSS layers.** The brief assumes an existing "MUI layer before utilities" setup, and none exists.
+  Can I add the single line `@layer theme, base, mui, components, utilities;` at the top of
+  `src/styles/index.css`? Without it, Tailwind can't override MUI without `!important`.
+- **● Q2 Keep the installed packages?** The 9 packages listed in §0 are installed but uncommitted.
+  Can I keep them? (MUI is pinned to 7.3 for MRT compatibility.)
+- **● Q3 Fonts.** @fontsource isn't installed, and Inter is currently **not loaded at all**, so the dashboard uses
+  the OS font. The options:
+  - **(a)** Add `@fontsource/noto-sans-devanagari@5.3.2` only, imported from the **lazy masters chunk**. It fixes
+    Marathi and Hindi rendering, and the dashboard is unchanged. *(recommended)*
+  - **(b)** Also add `@fontsource/inter@5.3.2` in `main.tsx` as the brief says. This visibly changes the dashboard
+    font and adds `@font-face` CSS to the entry, so "the dashboard bundle must not grow" can't be met for CSS.
+  - **(c)** No fonts; rely on OS fallbacks.
+
+  Option (a) still needs `'Noto Sans Devanagari'` appended to `--font-sans` in `index.css`, which is a token edit.
+- **Q4 Loading fallback.** None exists. Is a new `src/components/ui/page-loader.tsx` OK as the shared one?
+- **Q5 Language switcher.** Masters toolbar only (layout untouched), or `HeaderActions`?
+  I'd default to the **Masters toolbar**.
+- **Q6 Navigation.** Is a new "Administration" section OK? And should `/masters` redirect to `/masters/geography`?
+- **Q7 API additions.** Do these extra props and methods look right?
+  - DataGrid props: `id`, `syncUrl`, `renderDetailPanel`, `empty`
+  - API methods: `activate`, `remove`, `children`, `path`, `move`, `searchTree`
+- **Q8 Read-only masters.** "Every master supports add/edit/deactivate/import" conflicts with status, channel and
+  language being read-only. I'd exempt those three from mutations and import, while they keep search, filter,
+  sort and export.
+- **Q9 Seed.** Are 12 gram panchayats and a ULB under Pune OK?
 
 ---
 
-## 9. Phase checklist (each ends with lint + typecheck + tests, a summary, and a commit if Q5 = yes)
+## 9. Phase gate (every phase)
 
-- **P1** DataGrid, cells, URL state, saved views, `lib/csv`, MUI bridge, test render helper, and the
-  `/styleguide/grid` page. Tests: URL-state round-trip/push-vs-replace, CSV parse/validate/export, saved views,
-  and grid states.
-- **P2** `defineMaster`, MasterGrid, form dialog plus all 9 field types, confirm dialog, CSV import wizard,
-  mastersApi + mock adapter + seed. Tests: form schemas, import with a bad row (line and reason), and mock
-  filter/sort/paginate.
-- **P3** Geography (tree, breadcrumb, counts, add child, move), Complaint category, Department + officers detail
-  panel, master-list nav, routes and nav.
-- **P4** The remaining 10 configs, en/hi/mr (long Marathi strings checked for truncation and wrapping), the
-  responsive and accessibility pass, e2e specs + screenshots (if Q7), `docs/masters.md`, and a list of the fixes made.
+Each phase ends with the following steps:
+1. `npm run lint`, `npm run typecheck`, `npm run test:run` and `npm run build`, all passing.
+2. Entry-chunk size compared with 533.23 kB.
+3. A commit with a clear message.
+4. A report of files created, files modified and why, commands and results, the bundle delta, and open questions.
+
+---
+
+## 10. Progress log
+
+### P1 — DataGrid, cells, styleguide (done)
+
+Deviations from the plan, each small:
+- Locale files are typed `.ts` modules (`src/i18n/locales/{en,hi,mr}/*.ts`), not JSON. tsconfig has no
+  `resolveJsonModule`, and the `Translation<typeof en>` type makes a missing hi/mr key a type error.
+- Filters use one toolbar "Filters" panel plus removable chips, instead of MRT's per-column header filters.
+  The same UI then works in both table and card layouts.
+- The `date-range` filter type is deferred until a master needs it (none in P1).
+- The `GridColumn.renderValue` / `exportValue` helpers render the same value in table cells, cards and CSV.
+
+Bundle (production):
+
+| Asset | Baseline | After P1 | Why it changed |
+| --- | --- | --- | --- |
+| Entry JS | 533.23 kB (163.98 gz) | 533.34 kB (164.02 gz) | +0.11 kB: `findNavItem` prefix lookup and the `PageLoader` import in the router |
+| Entry CSS | 33.52 kB (6.98 gz) | 37.45 kB (7.60 gz) | Tailwind builds one global stylesheet from every class in `src`, including the new grid. Unavoidable without changing the Tailwind setup. |
+| MUI, MRT, i18n | — | not in the production build | Only the DEV-only styleguide imports them so far |
