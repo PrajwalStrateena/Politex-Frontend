@@ -2,7 +2,7 @@ import { Outlet, useLocation } from 'react-router'
 import { Header } from '@/components/layout/header'
 import { HeaderActions } from '@/components/layout/header-actions'
 import { Sidebar } from '@/components/layout/sidebar'
-import { findNavItem, footerNavigation, mainNavigation } from '@/config/navigation'
+import { findNavItem, mainNavigation } from '@/config/navigation'
 import { env } from '@/lib/env'
 import { useUiStore } from '@/store/ui-store'
 
@@ -33,7 +33,6 @@ export function AppLayout() {
     <div className="flex min-h-dvh">
       <Sidebar
         sections={mainNavigation}
-        footerItems={footerNavigation}
         collapsed={sidebarCollapsed}
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}

@@ -21,17 +21,19 @@ Copy `.env.example` to `.env` (or `.env.local`) and adjust values.
 | `npm run typecheck` | TypeScript check only           |
 | `npm run lint`      | Lint with oxlint                |
 | `npm run format`    | Format with Prettier            |
-| `npm test`          | Vitest in watch mode            |
 
 ## Structure
 
 ```
 src/
   api/                 apiClient.ts + one xxxApi.ts per domain (types, service, React Query hooks)
+    mastersApi.ts      Masters types, service (REST or mock), cache keys, hooks
+    mastersMock.ts     in-memory mock of the Masters REST API
+    mastersSeed.ts     mock seed data (Maharashtra geography, categories, departments…)
   app/                 providers + router setup
   assets/              static images, fonts, icons imported by code
   components/          REUSABLE building blocks — no business data inside
-    ui/                primitives: Button, Badge, Panel, StatTile, StatusLabel
+    ui/                primitives: Button, Badge, Panel, StatTile, StatusLabel, Dialog
     charts/            LineChart, BarList, DivergingBar, Sparkline
     layout/            AppLayout, Sidebar, Header, HeaderActions
   config/              app config, e.g. sidebar menu (navigation.ts)
@@ -41,9 +43,13 @@ src/
       data/            mock data (replace with src/api/dashboardApi.ts when the backend exists)
       types.ts
       index.ts         public API of the feature — import from '@/features/dashboard'
+    masters/
+      components/      MasterTable, MasterFormDialog, CsvImportDialog, GeographyView, MasterListNav
+      configs/         one config per master (geography, complaints, organisation, reference)
+      types.ts         MasterConfig, columns and field types, defineMaster()
   hooks/               shared hooks (useNow, useElementWidth)
   lib/                 query client, env, formatting, utils
-  pages/               route pages that compose features
+  pages/               route pages that compose features (dashboard, masters)
   store/               zustand stores (theme-store: light/dark, ui-store: sidebar)
   styles/              index.css — centralized Tailwind theme: light + dark tokens
   test/                test setup
@@ -57,7 +63,7 @@ src/
 - Pages only compose features and components; they hold no business logic.
 - Colors come from theme tokens in `src/styles/index.css` (`bg-primary`, `text-muted-foreground`, `bg-series-1`…). Don't hard-code colors and don't use `dark:` variants: each token has a light value in `@theme` and a dark value in the `.dark` block, so components follow the theme automatically. To add a color, define it in both places.
 - Theme switching goes through `useThemeStore` (`src/store/theme-store.ts`). It starts from the OS preference and remembers the user's choice for the session (sessionStorage, configured in `src/lib/storage.ts`). `<ThemeToggle />` is the reusable switch.
-- To add a menu item, add it to `src/config/navigation.ts`. It gets a route automatically and shows a "coming soon" page until you give it a real page in `src/app/router.tsx`.
+- To add a menu item, add it to `src/config/navigation.ts` and give it a route in `src/app/router.tsx`.
 
 ## Calling the API
 
@@ -90,3 +96,32 @@ export const useDistricts = () =>
 Components then just `import { useDistricts } from '@/api/districtsApi'`. Never call axios or `apiClient` from a component.
 
 Import from `src` using the `@/` alias, e.g. `import { cn } from '@/lib/utils'`.
+
+## Masters
+
+`/masters/:key` lists every master on the left (Geography, Complaint categories, Departments, Officers, Users, Roles, Schemes, Holidays, Message templates…). Each one supports search, filters, sorting, pagination, add / edit / duplicate, activate / deactivate, delete (only when nothing uses the record), CSV import with row-level errors, a CSV template and CSV export of all matching rows. List state lives in the URL, so links are shareable and Back works.
+
+**Mock or real API.** `VITE_USE_MOCK_API=true` (the default) uses the in-memory mock in `src/api/mastersMock.ts`, with 300 ms latency; set it to `false` to call the REST endpoints in `src/api/mastersApi.ts` (`GET /masters/:key`, `POST /masters/:key`, …). To simulate API failures, run `localStorage.setItem('mock-api-fail', '1')` in the browser console (remove the key to stop).
+
+**Adding a master** — one config, registered in `src/features/masters/configs/index.ts`:
+
+```ts
+export const ward = defineMaster({
+  key: 'ward-committee',
+  title: 'Ward committees',
+  description: 'Committees per ward.',
+  group: 'Reference',
+  icon: Users,
+  defaultSort: 'name.en',
+  columns: [columns.name, columns.code, columns.status],
+  fields: [fields.code, fields.name(), fields.active],
+  schema: z.object({
+    code: fieldSchemas.code,
+    name: fieldSchemas.localName(),
+    active: fieldSchemas.active,
+  }),
+  importMapping: { Code: 'code', ...nameImport, Active: 'active' },
+})
+```
+
+Field types: `text`, `number`, `date`, `textarea`, `switch`, `tags`, `select`, `multi-select`, `async-select` (options from another master), `cascading-select`, `language-pair` (English + हिन्दी + मराठी) and `template` (message with placeholder chips). Add `readOnly: true` for system-managed lists, `hasHierarchy: true` for parent/child records and `detail` for an expandable related grid (as Departments do with Officers). The mock needs a seed table with the same key in `mastersSeed.ts`.

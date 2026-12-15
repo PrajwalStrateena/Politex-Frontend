@@ -10,3 +10,9 @@ export function formatDelta(value: number, unit?: string) {
 }
 
 export const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+
+/** Hide all but the last 4 characters of a sensitive value: 9822013210 → ••••••3210 */
+export function maskValue(value: string) {
+  const compact = value.replace(/\s+/g, '')
+  return compact.length <= 4 ? '••••' : `••••••${compact.slice(-4)}`
+}

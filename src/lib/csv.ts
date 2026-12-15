@@ -89,7 +89,7 @@ export function estimateRowCount(text: string) {
 
 /**
  * Map CSV columns to fields and validate each row with `schema`.
- * `mapping` is { 'CSV header': 'fieldName' }. Empty cells become undefined so
+ * `mapping` is { 'CSV header': 'field' } (dotted paths like 'name.mr' allowed). Empty cells are left out so
  * optional fields work; type coercion is the schema's job (z.coerce…).
  */
 export function validateCsvRows<S extends z.ZodType>(
@@ -110,7 +110,7 @@ export function validateCsvRows<S extends z.ZodType>(
     for (const [csvHeader, field] of Object.entries(mapping)) {
       const i = index.get(csvHeader.toLowerCase())
       const raw = i === undefined ? undefined : row.cells[i]?.trim()
-      input[field] = raw === '' ? undefined : raw
+      if (raw !== undefined && raw !== '') setPath(input, field, raw)
     }
     const result = schema.safeParse(input)
     if (result.success) {
@@ -126,6 +126,17 @@ export function validateCsvRows<S extends z.ZodType>(
   }
 
   return { valid, errors, missingHeaders }
+}
+
+/** Set a possibly nested value: setPath(obj, 'name.mr', 'पुणे') */
+function setPath(target: Record<string, unknown>, path: string, value: unknown) {
+  const keys = path.split('.')
+  let node = target
+  for (const key of keys.slice(0, -1)) {
+    if (typeof node[key] !== 'object' || node[key] === null) node[key] = {}
+    node = node[key] as Record<string, unknown>
+  }
+  node[keys[keys.length - 1]!] = value
 }
 
 /** Cells starting with these can be executed as formulas by spreadsheet apps. */
