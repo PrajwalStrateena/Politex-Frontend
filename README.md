@@ -44,8 +44,8 @@ src/
       types.ts
       index.ts         public API of the feature — import from '@/features/dashboard'
     masters/
-      components/      MasterTable, MasterFormDialog, CsvImportDialog, GeographyView, MasterListNav
-      configs/         one config per master (geography, complaints, organisation, reference)
+      components/      MasterTable, MasterFormDialog, CsvImportDialog, GeographyView
+      configs/         one file per master (geography.ts, category.ts, department.ts, …) + index.ts
       types.ts         MasterConfig, columns and field types, defineMaster()
   hooks/               shared hooks (useNow, useElementWidth)
   lib/                 query client, env, formatting, utils
@@ -99,19 +99,17 @@ Import from `src` using the `@/` alias, e.g. `import { cn } from '@/lib/utils'`.
 
 ## Masters
 
-`/masters/:key` lists every master on the left (Geography, Complaint categories, Departments, Officers, Users, Roles, Schemes, Holidays, Message templates…). Each one supports search, filters, sorting, pagination, add / edit / duplicate, activate / deactivate, delete (only when nothing uses the record), CSV import with row-level errors, a CSV template and CSV export of all matching rows. List state lives in the URL, so links are shareable and Back works.
+The sidebar's **Masters** menu expands to one entry per master (Geography, Complaint categories, Departments, Officers, Users, Roles, Schemes, Holidays, Message templates…), each at `/masters/:key`. Each one supports search, filters, sorting, pagination, add / edit / duplicate, activate / deactivate, delete (only when nothing uses the record), CSV import with row-level errors, a CSV template and CSV export of all matching rows. List state lives in the URL, so links are shareable and Back works.
 
 **Mock or real API.** `VITE_USE_MOCK_API=true` (the default) uses the in-memory mock in `src/api/mastersMock.ts`, with 300 ms latency; set it to `false` to call the REST endpoints in `src/api/mastersApi.ts` (`GET /masters/:key`, `POST /masters/:key`, …). To simulate API failures, run `localStorage.setItem('mock-api-fail', '1')` in the browser console (remove the key to stop).
 
-**Adding a master** — one config, registered in `src/features/masters/configs/index.ts`:
+**Adding a master** — create `src/features/masters/configs/<key>.ts`, add it to the list in `configs/index.ts`, and add a sub-menu entry under Masters in `src/config/navigation.ts`:
 
 ```ts
-export const ward = defineMaster({
+export const wardCommittee = defineMaster({
   key: 'ward-committee',
   title: 'Ward committees',
   description: 'Committees per ward.',
-  group: 'Reference',
-  icon: Users,
   defaultSort: 'name.en',
   columns: [columns.name, columns.code, columns.status],
   fields: [fields.code, fields.name(), fields.active],

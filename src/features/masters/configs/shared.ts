@@ -152,3 +152,6 @@ export const nameImport = {
   'Name (Hindi)': 'name.hi',
   'Name (Marathi)': 'name.mr',
 }
+
+/** Use the same text for an option's value and label */
+export const toOptions = (values: readonly string[]) => values.map((v) => ({ value: v, label: v }))

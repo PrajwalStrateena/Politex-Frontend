@@ -1,4 +1,3 @@
-import { Flag, ListTree, Radio, Workflow } from 'lucide-react'
 import { z } from 'zod'
 import { defineMaster } from '../types'
 import { columns, fields, fieldSchemas, nameImport } from './shared'
@@ -8,8 +7,6 @@ export const category = defineMaster({
   title: 'Complaint categories',
   description:
     'Categories and subcategories with names in English, Hindi and Marathi, keywords, default department, priority and SLA.',
-  group: 'Complaints',
-  icon: ListTree,
   hasHierarchy: true,
   defaultSort: 'name.en',
   columns: [
@@ -91,73 +88,4 @@ export const category = defineMaster({
     'SLA hours': 'slaHours',
     Active: 'active',
   },
-})
-
-export const priority = defineMaster({
-  key: 'priority',
-  title: 'Priorities',
-  description: 'Complaint priorities and their default resolution time.',
-  group: 'Complaints',
-  icon: Flag,
-  defaultSort: 'level',
-  columns: [
-    columns.name,
-    columns.code,
-    { key: 'level', header: 'Level', type: 'number' },
-    { key: 'slaHours', header: 'Default SLA', type: 'hours' },
-    columns.status,
-  ],
-  fields: [
-    fields.code,
-    fields.name(),
-    { name: 'level', label: 'Level (1 = most urgent)', type: 'number', required: true },
-    { name: 'slaHours', label: 'Default SLA (hours)', type: 'number', required: true },
-    fields.active,
-  ],
-  schema: z.object({
-    code: fieldSchemas.code,
-    name: fieldSchemas.localName(),
-    level: fieldSchemas.number('Level', 1, 9),
-    slaHours: fieldSchemas.number('SLA hours', 1, 720),
-    active: fieldSchemas.active,
-  }),
-  importMapping: {
-    Code: 'code',
-    ...nameImport,
-    Level: 'level',
-    'SLA hours': 'slaHours',
-    Active: 'active',
-  },
-})
-
-export const status = defineMaster({
-  key: 'status',
-  title: 'Complaint statuses',
-  description: 'Workflow statuses. Managed by the system.',
-  group: 'Complaints',
-  icon: Workflow,
-  readOnly: true,
-  defaultSort: 'order',
-  columns: [
-    columns.name,
-    columns.code,
-    { key: 'order', header: 'Order', type: 'number' },
-    { key: 'isFinal', header: 'Final', type: 'yesNo' },
-    columns.status,
-  ],
-  fields: [],
-  schema: z.object({}),
-})
-
-export const channel = defineMaster({
-  key: 'channel',
-  title: 'Channels',
-  description: 'Where complaints come from. Managed by the system.',
-  group: 'Complaints',
-  icon: Radio,
-  readOnly: true,
-  defaultSort: 'name.en',
-  columns: [columns.name, columns.code, columns.status],
-  fields: [],
-  schema: z.object({}),
 })

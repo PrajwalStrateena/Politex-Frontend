@@ -1,4 +1,22 @@
-import { Database, LayoutDashboard, type LucideIcon } from 'lucide-react'
+import {
+  Building2,
+  CalendarOff,
+  Database,
+  Flag,
+  Landmark,
+  Languages,
+  LayoutDashboard,
+  ListTree,
+  MapPinned,
+  MessageSquareText,
+  Radio,
+  ShieldCheck,
+  UserCog,
+  Users,
+  UsersRound,
+  Workflow,
+  type LucideIcon,
+} from 'lucide-react'
 
 export interface NavItem {
   label: string
@@ -7,6 +25,8 @@ export interface NavItem {
   /** Small count shown next to the label, e.g. unread items */
   badge?: number
   description?: string
+  /** Sub-menu entries; the item then expands and collapses in the sidebar */
+  children?: NavItem[]
 }
 
 export interface NavSection {
@@ -27,15 +47,36 @@ export const mainNavigation: NavSection[] = [
         path: '/masters',
         icon: Database,
         description: 'Geography, complaint categories, departments and other reference data.',
+        // One entry per master — keys match src/features/masters/configs
+        children: [
+          { label: 'Geography', path: '/masters/geography', icon: MapPinned },
+          { label: 'Complaint categories', path: '/masters/category', icon: ListTree },
+          { label: 'Priorities', path: '/masters/priority', icon: Flag },
+          { label: 'Complaint statuses', path: '/masters/status', icon: Workflow },
+          { label: 'Channels', path: '/masters/channel', icon: Radio },
+          { label: 'Departments', path: '/masters/department', icon: Building2 },
+          { label: 'Officers', path: '/masters/officer', icon: UserCog },
+          { label: 'Users', path: '/masters/user', icon: Users },
+          { label: 'Roles', path: '/masters/role', icon: ShieldCheck },
+          { label: 'Cadre members', path: '/masters/cadre', icon: UsersRound },
+          { label: 'Languages', path: '/masters/language', icon: Languages },
+          { label: 'Schemes', path: '/masters/scheme', icon: Landmark },
+          { label: 'Holidays', path: '/masters/holiday', icon: CalendarOff },
+          { label: 'Message templates', path: '/masters/template', icon: MessageSquareText },
+        ],
       },
     ],
   },
 ]
 
-function findExact(pathname: string) {
+function findExact(pathname: string): { item: NavItem; section?: string } | undefined {
   for (const section of mainNavigation) {
-    const item = section.items.find((i) => i.path === pathname)
-    if (item) return { item, section: section.title }
+    for (const item of section.items) {
+      if (item.path === pathname) return { item, section: section.title }
+      // Sub-menu entries show their parent as the breadcrumb, e.g. "Masters / Departments"
+      const child = item.children?.find((c) => c.path === pathname)
+      if (child) return { item: child, section: item.label }
+    }
   }
   return undefined
 }

@@ -1,6 +1,6 @@
-import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { NavLink } from 'react-router'
+import { ChevronDown, X } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
+import { NavLink, useLocation } from 'react-router'
 import type { NavItem, NavSection } from '@/config/navigation'
 import { cn } from '@/lib/utils'
 
@@ -119,6 +119,10 @@ interface SidebarLinkProps {
 }
 
 function SidebarLink({ item, iconsOnly, onNavigate }: SidebarLinkProps) {
+  // Collapsed sidebar: a parent menu is a plain icon link (its route opens the first entry)
+  if (item.children?.length && !iconsOnly) {
+    return <SidebarGroup item={item} onNavigate={onNavigate} />
+  }
   const Icon = item.icon
 
   return (
@@ -153,6 +157,64 @@ function SidebarLink({ item, iconsOnly, onNavigate }: SidebarLinkProps) {
             </span>
           ))}
       </NavLink>
+    </li>
+  )
+}
+
+/** Menu with a sub-menu: opens automatically on its routes and can be toggled */
+function SidebarGroup({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  const { pathname } = useLocation()
+  const submenuId = useId()
+  const within = pathname === item.path || pathname.startsWith(`${item.path}/`)
+  const [toggled, setToggled] = useState<boolean | null>(null)
+  const open = toggled ?? within
+  const Icon = item.icon
+
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? submenuId : undefined}
+        onClick={() => setToggled(!open)}
+        className={cn(
+          'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors hover:bg-sidebar-accent hover:text-foreground',
+          within && 'font-semibold text-sidebar-active-foreground',
+        )}
+      >
+        <Icon className="size-4 shrink-0" aria-hidden />
+        <span className="flex-1 truncate text-left">{item.label}</span>
+        <ChevronDown
+          className={cn('size-3.5 shrink-0 transition-transform', !open && '-rotate-90')}
+          aria-hidden
+        />
+      </button>
+      {open && (
+        <ul
+          id={submenuId}
+          className="mt-0.5 ml-4 flex flex-col gap-0.5 border-l border-sidebar-border pl-2"
+        >
+          {item.children?.map((child) => (
+            <li key={child.path}>
+              <NavLink
+                to={child.path}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-2 rounded-md px-2 py-1 text-[12.5px] transition-colors',
+                    isActive
+                      ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-[inset_3px_0_0_var(--color-accent)]'
+                      : 'hover:bg-sidebar-accent hover:text-foreground',
+                  )
+                }
+              >
+                <child.icon className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{child.label}</span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   )
 }

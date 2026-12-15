@@ -1,4 +1,3 @@
-import type { LucideIcon } from 'lucide-react'
 import type { z } from 'zod'
 import type { Option } from '@/api/mastersApi'
 
@@ -76,8 +75,6 @@ export interface MasterConfig {
   key: string
   title: string
   description: string
-  group: 'Geography' | 'Complaints' | 'Organisation' | 'Reference'
-  icon: LucideIcon
   columns: MasterColumn[]
   fields: MasterField[]
   /** Validates the add/edit form and every imported CSV row */
@@ -96,7 +93,7 @@ export interface MasterConfig {
   screen?: 'geography'
 }
 
-/** Declare a master. Register it in configs/index.ts and it gets a route and a menu entry. */
+/** Declare a master. Register it in configs/index.ts and add it to the Masters sub-menu. */
 export function defineMaster(config: MasterConfig): MasterConfig {
   return config
 }

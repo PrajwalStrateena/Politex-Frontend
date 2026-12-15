@@ -1,5 +1,4 @@
 export { GeographyView } from './components/geography-view'
-export { MasterListNav } from './components/master-list-nav'
 export { MasterTable } from './components/master-table'
 export { getMaster, masters } from './configs'
 export type * from './types'

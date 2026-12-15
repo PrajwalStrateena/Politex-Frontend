@@ -1,4 +1,3 @@
-import { MapPinned } from 'lucide-react'
 import { z } from 'zod'
 import { GEO_LEVELS, type GeoLevel } from '@/api/mastersApi'
 import { defineMaster } from '../types'
@@ -12,8 +11,6 @@ export const geography = defineMaster({
   title: 'Geography',
   description:
     'State > District > Taluka > Gram Panchayat > Village, and the urban ULB > Prabhag > Ward > Booth hierarchy.',
-  group: 'Geography',
-  icon: MapPinned,
   screen: 'geography',
   defaultSort: 'name.en',
   columns: [

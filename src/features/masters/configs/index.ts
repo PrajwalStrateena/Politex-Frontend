@@ -1,10 +1,20 @@
 import type { MasterConfig } from '../types'
-import { category, channel, priority, status } from './complaints'
+import { cadre } from './cadre'
+import { category } from './category'
+import { channel } from './channel'
+import { department } from './department'
 import { geography } from './geography'
-import { cadre, department, officer, role, user } from './organisation'
-import { holiday, language, scheme, template } from './reference'
+import { holiday } from './holiday'
+import { language } from './language'
+import { officer } from './officer'
+import { priority } from './priority'
+import { role } from './role'
+import { scheme } from './scheme'
+import { status } from './status'
+import { template } from './template'
+import { user } from './user'
 
-/** Every master, in menu order. Add a new config here to give it a route and a menu entry. */
+/** Every master, one file each. Add a new one here and in the Masters sub-menu (src/config/navigation.ts). */
 export const masters: MasterConfig[] = [
   geography,
   category,
@@ -21,8 +31,6 @@ export const masters: MasterConfig[] = [
   holiday,
   template,
 ]
-
-export const MASTER_GROUPS = ['Geography', 'Complaints', 'Organisation', 'Reference'] as const
 
 export function getMaster(key: string | undefined) {
   return masters.find((m) => m.key === key)
