@@ -1,0 +1,158 @@
+import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { NavLink } from 'react-router'
+import type { NavItem, NavSection } from '@/config/navigation'
+import { cn } from '@/lib/utils'
+
+interface SidebarProps {
+  sections: NavSection[]
+  /** Items pinned to the bottom, e.g. Settings / Help */
+  footerItems?: NavItem[]
+  /** Brand shown at the top; `collapsedBrand` replaces it when collapsed */
+  brand: ReactNode
+  collapsedBrand?: ReactNode
+  /** Desktop: icons-only mode */
+  collapsed?: boolean
+  /** Mobile: drawer visibility */
+  mobileOpen?: boolean
+  onMobileClose?: () => void
+}
+
+/**
+ * Config-driven app sidebar. On large screens it is a sticky column that can
+ * collapse to icons; below `lg` it becomes an off-canvas drawer.
+ */
+export function Sidebar({
+  sections,
+  footerItems = [],
+  brand,
+  collapsedBrand = brand,
+  collapsed = false,
+  mobileOpen = false,
+  onMobileClose,
+}: SidebarProps) {
+  // The mobile drawer always shows labels, whatever the desktop collapse state
+  const iconsOnly = collapsed && !mobileOpen
+
+  return (
+    <>
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="fixed inset-0 z-30 bg-foreground/40 lg:hidden"
+          onClick={onMobileClose}
+        />
+      )}
+
+      <aside
+        aria-label="Main navigation"
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[translate,width] duration-200',
+          'lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full',
+          collapsed ? 'lg:w-sidebar-collapsed' : 'lg:w-sidebar',
+        )}
+      >
+        <div
+          className={cn(
+            'flex h-14 shrink-0 items-center border-b border-sidebar-border px-4',
+            iconsOnly && 'justify-center px-0',
+          )}
+        >
+          {iconsOnly ? collapsedBrand : brand}
+          <button
+            type="button"
+            aria-label="Close menu"
+            className="ml-auto rounded-md p-1 hover:bg-sidebar-accent lg:hidden"
+            onClick={onMobileClose}
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto py-3">
+          {sections.map((section) => (
+            <div key={section.title} className="mb-3 px-3">
+              {iconsOnly ? (
+                <div className="mx-3 mb-2 border-t border-sidebar-border" aria-hidden />
+              ) : (
+                <p className="mb-1 px-2 text-[10px] font-semibold tracking-widest text-sidebar-muted uppercase">
+                  {section.title}
+                </p>
+              )}
+              <ul className="flex flex-col gap-0.5">
+                {section.items.map((item) => (
+                  <SidebarLink
+                    key={item.path}
+                    item={item}
+                    iconsOnly={iconsOnly}
+                    onNavigate={onMobileClose}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {footerItems.length > 0 && (
+          <ul className="flex flex-col gap-0.5 border-t border-sidebar-border p-3">
+            {footerItems.map((item) => (
+              <SidebarLink
+                key={item.path}
+                item={item}
+                iconsOnly={iconsOnly}
+                onNavigate={onMobileClose}
+              />
+            ))}
+          </ul>
+        )}
+      </aside>
+    </>
+  )
+}
+
+interface SidebarLinkProps {
+  item: NavItem
+  iconsOnly: boolean
+  onNavigate?: () => void
+}
+
+function SidebarLink({ item, iconsOnly, onNavigate }: SidebarLinkProps) {
+  const Icon = item.icon
+
+  return (
+    <li>
+      <NavLink
+        to={item.path}
+        end={item.path === '/'}
+        title={iconsOnly ? item.label : undefined}
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          cn(
+            'relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
+            iconsOnly && 'justify-center',
+            isActive
+              ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-[inset_3px_0_0_var(--color-accent)]'
+              : 'hover:bg-sidebar-accent hover:text-foreground',
+          )
+        }
+      >
+        <Icon className="size-4 shrink-0" aria-hidden />
+        {iconsOnly ? (
+          <span className="sr-only">{item.label}</span>
+        ) : (
+          <span className="flex-1 truncate">{item.label}</span>
+        )}
+        {item.badge !== undefined &&
+          (iconsOnly ? (
+            <span className="absolute top-1 right-2 size-1.5 rounded-full bg-critical" />
+          ) : (
+            <span className="rounded-full bg-critical px-1.5 text-[10px] font-semibold text-on-accent">
+              {item.badge}
+            </span>
+          ))}
+      </NavLink>
+    </li>
+  )
+}

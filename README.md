@@ -1,0 +1,92 @@
+# POLITEX
+
+React 19 + Vite 8 + TypeScript 7 + Tailwind CSS 4.
+
+## Getting started
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Copy `.env.example` to `.env` (or `.env.local`) and adjust values.
+
+## Scripts
+
+| Script              | What it does                    |
+| ------------------- | ------------------------------- |
+| `npm run dev`       | Start dev server (port 3000)    |
+| `npm run build`     | Type-check and build to `dist/` |
+| `npm run preview`   | Serve the production build      |
+| `npm run typecheck` | TypeScript check only           |
+| `npm run lint`      | Lint with oxlint                |
+| `npm run format`    | Format with Prettier            |
+| `npm test`          | Vitest in watch mode            |
+
+## Structure
+
+```
+src/
+  api/                 apiClient.ts + one xxxApi.ts per domain (types, service, React Query hooks)
+  app/                 providers + router setup
+  assets/              static images, fonts, icons imported by code
+  components/          REUSABLE building blocks — no business data inside
+    ui/                primitives: Button, Badge, Panel, StatTile, StatusLabel
+    charts/            LineChart, BarList, DivergingBar, Sparkline
+    layout/            AppLayout, Sidebar, Header, HeaderActions
+  config/              app config, e.g. sidebar menu (navigation.ts)
+  features/            MAIN (domain) components, one folder per feature
+    dashboard/
+      components/      PollChart, DistrictTable, AlertsPanel, NewsFeed, …
+      data/            mock data (replace with src/api/dashboardApi.ts when the backend exists)
+      types.ts
+      index.ts         public API of the feature — import from '@/features/dashboard'
+  hooks/               shared hooks (useNow, useElementWidth)
+  lib/                 query client, env, formatting, utils
+  pages/               route pages that compose features
+  store/               zustand stores (theme-store: light/dark, ui-store: sidebar)
+  styles/              index.css — centralized Tailwind theme: light + dark tokens
+  test/                test setup
+  types/               global type declarations
+```
+
+**Rules of thumb**
+
+- A component goes in `components/` if it could be reused by any feature; it takes props and knows nothing about elections.
+- A component goes in `features/<name>/components/` if it renders that feature's data.
+- Pages only compose features and components; they hold no business logic.
+- Colors come from theme tokens in `src/styles/index.css` (`bg-primary`, `text-muted-foreground`, `bg-series-1`…). Don't hard-code colors and don't use `dark:` variants: each token has a light value in `@theme` and a dark value in the `.dark` block, so components follow the theme automatically. To add a color, define it in both places.
+- Theme switching goes through `useThemeStore` (`src/store/theme-store.ts`). It starts from the OS preference and remembers the user's choice for the session (sessionStorage, configured in `src/lib/storage.ts`). `<ThemeToggle />` is the reusable switch.
+- To add a menu item, add it to `src/config/navigation.ts`. It gets a route automatically and shows a "coming soon" page until you give it a real page in `src/app/router.tsx`.
+
+## Calling the API
+
+Same pattern as `my-app`: one shared client, one file per domain.
+
+- `src/api/apiClient.ts` — the only place that touches axios. `apiClient.get/post/put/patch/delete` resolve to the response body, add the `Bearer` token, and turn every failure into an `ApiError { status, code, message }`.
+- `src/api/xxxApi.ts` — one file per domain (e.g. `districtsApi.ts`) holding the types, a `xxxService` with one function per endpoint, the cache keys and the `use…` React Query hooks:
+
+```ts
+// src/api/districtsApi.ts
+import { useQuery } from '@tanstack/react-query'
+import { apiClient } from './apiClient'
+
+export interface District {
+  id: number
+  name: string
+}
+
+export const districtService = {
+  list: () => apiClient.get<District[]>('/districts'),
+  create: (district: Omit<District, 'id'>) => apiClient.post<District>('/districts', district),
+}
+
+export const districtKeys = { all: ['districts'] as const }
+
+export const useDistricts = () =>
+  useQuery({ queryKey: districtKeys.all, queryFn: districtService.list })
+```
+
+Components then just `import { useDistricts } from '@/api/districtsApi'`. Never call axios or `apiClient` from a component.
+
+Import from `src` using the `@/` alias, e.g. `import { cn } from '@/lib/utils'`.
