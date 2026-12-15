@@ -11,6 +11,8 @@ export const TEMPLATE_PLACEHOLDERS = [
   '{due_date}',
   '{status}',
   '{link}',
+  '{mla_name}',
+  '{office_phone}',
 ]
 
 const templateChannels = [
@@ -22,7 +24,8 @@ const templateChannels = [
 export const template = defineMaster({
   key: 'template',
   title: 'Message templates',
-  description: 'Messages sent to citizens and officers. Click a placeholder to insert it.',
+  description:
+    'Messages from the MLA office to citizens and officers. Click a placeholder to insert it.',
   defaultSort: 'name',
   columns: [
     columns.plainName,

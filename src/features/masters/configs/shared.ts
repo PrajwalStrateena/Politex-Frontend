@@ -46,15 +46,25 @@ export const fieldSchemas = {
 
   /** English required; listed local scripts required too */
   localName: (required: ('hi' | 'mr')[] = []) =>
-    z.object({
-      en: z.string({ error: 'English name is required' }).trim().min(2, 'English name is required'),
-      hi: required.includes('hi')
-        ? z.string({ error: 'Hindi name is required' }).trim().min(1, 'Hindi name is required')
-        : z.preprocess(emptyToUndefined, z.string().trim().optional()),
-      mr: required.includes('mr')
-        ? z.string({ error: 'Marathi name is required' }).trim().min(1, 'Marathi name is required')
-        : z.preprocess(emptyToUndefined, z.string().trim().optional()),
-    }),
+    // A CSV row with every name column empty arrives as undefined: validate it as an empty name
+    z.preprocess(
+      (v) => v ?? {},
+      z.object({
+        en: z
+          .string({ error: 'English name is required' })
+          .trim()
+          .min(2, 'English name is required'),
+        hi: required.includes('hi')
+          ? z.string({ error: 'Hindi name is required' }).trim().min(1, 'Hindi name is required')
+          : z.preprocess(emptyToUndefined, z.string().trim().optional()),
+        mr: required.includes('mr')
+          ? z
+              .string({ error: 'Marathi name is required' })
+              .trim()
+              .min(1, 'Marathi name is required')
+          : z.preprocess(emptyToUndefined, z.string().trim().optional()),
+      }),
+    ),
 
   number: (label: string, min: number, max: number) =>
     z.preprocess(
@@ -64,6 +74,17 @@ export const fieldSchemas = {
         .int(`${label} must be a whole number`)
         .min(min, `${label} must be at least ${min}`)
         .max(max, `${label} must be at most ${max}`),
+    ),
+
+  optionalNumber: (label: string, min: number, max: number) =>
+    z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number({ error: `${label} must be a number` })
+        .int(`${label} must be a whole number`)
+        .min(min, `${label} must be at least ${min}`)
+        .max(max, `${label} must be at most ${max}`)
+        .optional(),
     ),
 
   ref: (label: string) =>

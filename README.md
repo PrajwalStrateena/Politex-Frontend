@@ -101,6 +101,14 @@ Import from `src` using the `@/` alias, e.g. `import { cn } from '@/lib/utils'`.
 
 The sidebar's **Masters** menu expands to one entry per master (Geography, Complaint categories, Departments, Officers, Users, Roles, Schemes, Holidays, Message templates…), each at `/masters/:key`. Each one supports search, filters, sorting, pagination, add / edit / duplicate, activate / deactivate, delete (only when nothing uses the record), CSV import with row-level errors, a CSV template and CSV export of all matching rows. List state lives in the URL, so links are shareable and Back works.
 
+**One constituency per installation.** The product is sold to one MLA at a time, so every master is scoped to a single assembly constituency. The demo data is for **217 – Sangamner** (Ahilyanagar district, Shirdi Lok Sabha):
+
+- **Constituency profile**: the one record that changes per customer: AC number, district, Lok Sabha seat, MLA name and office contact (used as `{mla_name}` / `{office_phone}` in message templates). Edit only.
+- **Geography & booths**: the constituency at the top, then ZP gat > PS gan > Gram Panchayat > Village for rural areas and Municipal Council > Prabhag for the town, with polling booths (EC part numbers, voters on roll) under villages and prabhags. Voter totals roll up from booths.
+- **Government offices** and **Officers** (Tahsil, Panchayat Samiti, Nagar Parishad, MSEDCL, PWD, ZP water supply, …; Talathis and Gram Sevaks with their jurisdiction), **grievance categories** an MLA office handles (drinking water, 7/12 and ferfar, roads, transformers, Ladki Bahin, crop insurance, canal water), **Cadre (karyakarta)** by ZP gat / PS gan / GP / booth, MLA-office **roles**, **channels** (Janata Darbar, office visit, karyakarta…), **statuses** and Marathi **message templates**.
+
+The seed in `src/api/mastersSeed.ts` is sample data: village names are real Sangamner-area names, but the gat / gan / GP grouping, booth list, voter counts, codes and people are illustrative. For a new customer, edit `CONSTITUENCY` at the top of that file (or the Constituency profile screen) and load the official lists (EC part list, LGD directory, office contacts) with each master's CSV import.
+
 **Mock or real API.** `VITE_USE_MOCK_API=true` (the default) uses the in-memory mock in `src/api/mastersMock.ts`, with 300 ms latency; set it to `false` to call the REST endpoints in `src/api/mastersApi.ts` (`GET /masters/:key`, `POST /masters/:key`, …). To simulate API failures, run `localStorage.setItem('mock-api-fail', '1')` in the browser console (remove the key to stop).
 
 **Adding a master** — create `src/features/masters/configs/<key>.ts`, add it to the list in `configs/index.ts`, and add a sub-menu entry under Masters in `src/config/navigation.ts`:

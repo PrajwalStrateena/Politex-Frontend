@@ -2,6 +2,7 @@ import type { MasterConfig } from '../types'
 import { cadre } from './cadre'
 import { category } from './category'
 import { channel } from './channel'
+import { constituency } from './constituency'
 import { department } from './department'
 import { geography } from './geography'
 import { holiday } from './holiday'
@@ -16,6 +17,7 @@ import { user } from './user'
 
 /** Every master, one file each. Add a new one here and in the Masters sub-menu (src/config/navigation.ts). */
 export const masters: MasterConfig[] = [
+  constituency,
   geography,
   category,
   priority,

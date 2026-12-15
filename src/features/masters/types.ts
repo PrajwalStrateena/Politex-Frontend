@@ -83,6 +83,8 @@ export interface MasterConfig {
   defaultSort: string
   /** System-managed: search, filter, sort and export only */
   readOnly?: boolean
+  /** Exactly one record (e.g. the constituency profile): edit only, no add / import / delete */
+  singleton?: boolean
   /** CSV header → field path; enables import and defines the template */
   importMapping?: Record<string, string>
   /** Records can have a parent in the same master (category > subcategory) */

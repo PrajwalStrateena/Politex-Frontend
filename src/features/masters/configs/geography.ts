@@ -10,7 +10,7 @@ export const geography = defineMaster({
   key: 'geography',
   title: 'Geography',
   description:
-    'State > District > Taluka > Gram Panchayat > Village, and the urban ULB > Prabhag > Ward > Booth hierarchy.',
+    'The constituency: ZP gat > PS gan > Gram Panchayat > Village, and Municipal Council > Prabhag, with polling booths under each village and prabhag.',
   screen: 'geography',
   defaultSort: 'name.en',
   columns: [
@@ -20,6 +20,7 @@ export const geography = defineMaster({
     { key: 'lgdCode', header: 'LGD code', type: 'code' },
     { key: 'censusCode', header: 'Census code', type: 'code' },
     { key: 'ecCode', header: 'EC code', type: 'code' },
+    { key: 'voterCount', header: 'Voters', type: 'number' },
     { key: 'childCount', header: 'Children', type: 'number' },
     columns.status,
   ],
@@ -41,7 +42,13 @@ export const geography = defineMaster({
       name: 'ecCode',
       label: 'EC code',
       type: 'text',
-      help: 'Election Commission code, e.g. AC-187/PS-101',
+      help: 'Election Commission part number for booths, e.g. AC-217/PS-001',
+    },
+    {
+      name: 'voterCount',
+      label: 'Voters on roll',
+      type: 'number',
+      help: 'Polling booths only; other levels add up their booths.',
     },
     fields.active,
   ],
@@ -53,6 +60,7 @@ export const geography = defineMaster({
     lgdCode: fieldSchemas.digits('LGD code'),
     censusCode: fieldSchemas.digits('Census code'),
     ecCode: fieldSchemas.optionalText(32),
+    voterCount: fieldSchemas.optionalNumber('Voters', 0, 5000),
     active: fieldSchemas.active,
   }),
   importMapping: {
@@ -63,6 +71,7 @@ export const geography = defineMaster({
     'LGD code': 'lgdCode',
     'Census code': 'censusCode',
     'EC code': 'ecCode',
+    Voters: 'voterCount',
     Active: 'active',
   },
 })

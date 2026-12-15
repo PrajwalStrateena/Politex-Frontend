@@ -206,6 +206,8 @@ export function MasterTable({
   const total = list.data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize))
   const editable = !config.readOnly
+  // Singletons (one record per installation) can only be edited
+  const multi = editable && !config.singleton
   const hasCriteria = query.search !== '' || Object.keys(query.filters).length > 0
   const detail = config.detail ? getMaster(config.detail.master) : undefined
   const filterColumns = config.columns.filter((c) => c.filter && !(filterKey(c) in fixedFilters))
@@ -269,6 +271,11 @@ export function MasterTable({
   const actionsFor = (row: MasterRecord): RowAction[] => {
     const extra = extraRowActions?.(row) ?? []
     if (!editable) return extra
+    if (config.singleton) {
+      return [
+        { label: 'Edit', icon: Pencil, onClick: () => setForm({ mode: 'edit', record: row }) },
+      ]
+    }
     return [
       { label: 'Edit', icon: Pencil, onClick: () => setForm({ mode: 'edit', record: row }) },
       {
@@ -374,7 +381,7 @@ export function MasterTable({
       />
     )
 
-  const addButton = editable && !hideAdd && (
+  const addButton = multi && !hideAdd && (
     <Button size="sm" className="h-8 px-3 text-xs" onClick={openAdd}>
       <Plus className="size-3.5" aria-hidden />
       Add
@@ -435,7 +442,7 @@ export function MasterTable({
   const showRows = !list.isPending && !list.isError && rows.length > 0
   const from = total === 0 ? 0 : query.page * query.pageSize + 1
   const to = Math.min(total, (query.page + 1) * query.pageSize)
-  const columnCount = config.columns.length + (editable ? 1 : 0) + (detail ? 1 : 0) + 1
+  const columnCount = config.columns.length + (multi ? 1 : 0) + (detail ? 1 : 0) + 1
 
   return (
     <section
@@ -491,7 +498,7 @@ export function MasterTable({
             <Download className="size-3.5" aria-hidden />
             {exporting ? 'Exporting…' : 'Export'}
           </Button>
-          {editable && config.importMapping && !nested && (
+          {multi && config.importMapping && !nested && (
             <Button
               variant="outline"
               size="sm"
@@ -554,7 +561,7 @@ export function MasterTable({
           <table className="w-full text-xs">
             <thead className="sticky top-0 z-10 bg-muted text-left text-muted-foreground">
               <tr className="border-b">
-                {editable && (
+                {multi && (
                   <th className="w-8 px-3 py-2">
                     <SelectAll
                       ids={rows.map((r) => r.id)}
@@ -651,7 +658,7 @@ export function MasterTable({
                           list.isFetching && 'opacity-70',
                         )}
                       >
-                        {editable && (
+                        {multi && (
                           <td className="px-3 py-2">
                             <input
                               type="checkbox"
@@ -748,7 +755,7 @@ export function MasterTable({
                   )}
                 >
                   <div className="flex items-start gap-2.5">
-                    {editable && (
+                    {multi && (
                       <input
                         type="checkbox"
                         aria-label={`Select ${displayName(row)}`}

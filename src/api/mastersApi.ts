@@ -26,10 +26,10 @@ export interface MasterRecord {
 }
 
 export type GeoLevel =
-  'state' | 'district' | 'taluka' | 'gp' | 'village' | 'ulb' | 'prabhag' | 'ward' | 'booth'
+  'constituency' | 'zp_group' | 'ps_gan' | 'gp' | 'village' | 'ulb' | 'prabhag' | 'booth'
 
 // Level rules (which level may sit under which) live with the seed data
-export { GEO_LEVELS, PERMISSIONS } from './mastersSeed'
+export { CONSTITUENCY, GEO_LEVELS, PERMISSIONS } from './mastersSeed'
 
 export interface GeoNode extends MasterRecord {
   name: LocalName
@@ -38,6 +38,8 @@ export interface GeoNode extends MasterRecord {
   lgdCode?: string
   censusCode?: string
   ecCode?: string
+  /** Booths: electors on the roll. Other levels: total of the booths below. */
+  voterCount?: number
   childCount: number
 }
 

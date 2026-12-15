@@ -22,8 +22,11 @@ const REFERENCES: Record<string, string> = {
   priorityId: 'priority',
   roleId: 'role',
   languageId: 'language',
-  districtId: 'geography',
-  talukaId: 'geography',
+  areaId: 'geography',
+  zpGroupId: 'geography',
+  psGanId: 'geography',
+  gpId: 'geography',
+  boothId: 'geography',
 }
 
 const db = createSeed()
@@ -74,6 +77,14 @@ function usageOf(key: string, id: string) {
   return count
 }
 
+/** Booth electors, or the total of every booth below a place */
+function votersUnder(row: MasterRecord): number {
+  if (row.level === 'booth') return Number(row.voterCount ?? 0)
+  return table('geography')
+    .filter((r) => r.parentId === row.id)
+    .reduce((sum, child) => sum + votersUnder(child), 0)
+}
+
 /** Record as the API returns it: with usage, reference names and child counts */
 function present(key: string, row: MasterRecord): MasterRecord {
   const out: MasterRecord = { ...row, usageCount: usageOf(key, row.id) }
@@ -86,7 +97,10 @@ function present(key: string, row: MasterRecord): MasterRecord {
   if (typeof row.parentId === 'string') {
     out.parentName = displayName(table(key).find((r) => r.id === row.parentId))
   }
-  if (key === 'geography') out.childCount = table(key).filter((r) => r.parentId === row.id).length
+  if (key === 'geography') {
+    out.childCount = table(key).filter((r) => r.parentId === row.id).length
+    out.voterCount = votersUnder(row)
+  }
   return out
 }
 
@@ -132,7 +146,7 @@ function checkReferences(key: string, input: MasterInput, id?: string) {
     const allowed = GEO_LEVELS[parent.level as GeoNode['level']].children
     if (!allowed.includes(level)) {
       throw new ApiError(
-        `A ${GEO_LEVELS[level]?.label ?? level} cannot sit under a ${GEO_LEVELS[parent.level as GeoNode['level']].label}`,
+        `${GEO_LEVELS[level]?.label ?? level} cannot be placed under ${GEO_LEVELS[parent.level as GeoNode['level']].label}`,
         422,
         'INVALID_PARENT',
       )

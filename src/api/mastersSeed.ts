@@ -1,28 +1,46 @@
 import type { GeoLevel, LocalName, MasterRecord } from './mastersApi'
 
 /**
- * Seed data for the mock Masters API. Place names are real Maharashtra
- * talukas and villages; every code (LGD, Census, EC), phone number and
- * e-mail address is synthetic.
+ * Mock seed for ONE constituency deployment: 217 – Sangamner (Ahilyanagar
+ * district, Shirdi Lok Sabha). The product is sold to one MLA at a time, so
+ * every master here is scoped to that constituency.
+ *
+ * SAMPLE DATA: village and place names are real Sangamner-area names, but how
+ * they are grouped into ZP gats, PS gans and Gram Panchayats, the booth list,
+ * voter counts, codes (LGD, EC), phone numbers and people are illustrative.
+ * Load the official lists (EC Form 20 / part list, LGD directory) through each
+ * master's CSV import, or replace this file, for a real deployment.
  */
 
+// ---------------------------------------------------------------------------
+// Constituency profile — the one thing that changes per customer
+// ---------------------------------------------------------------------------
+
+export const CONSTITUENCY = {
+  acNumber: 217,
+  code: 'AC-217',
+  name: { en: 'Sangamner', hi: 'संगमनेर', mr: 'संगमनेर' },
+  district: { en: 'Ahilyanagar', hi: 'अहिल्यानगर', mr: 'अहिल्यानगर' },
+  lokSabha: 'Shirdi',
+  state: 'Maharashtra',
+  reservation: 'General',
+}
+
+/** Rural: Constituency > ZP gat > PS gan > Gram Panchayat > Village > Booth. Urban: Constituency > Municipal Council > Prabhag > Booth. */
 export const GEO_LEVELS: Record<GeoLevel, { label: string; children: GeoLevel[] }> = {
-  state: { label: 'State', children: ['district'] },
-  district: { label: 'District', children: ['taluka', 'ulb'] },
-  taluka: { label: 'Taluka', children: ['gp'] },
+  constituency: { label: 'Assembly constituency', children: ['zp_group', 'ulb'] },
+  zp_group: { label: 'ZP gat', children: ['ps_gan'] },
+  ps_gan: { label: 'PS gan', children: ['gp'] },
   gp: { label: 'Gram Panchayat', children: ['village'] },
-  village: { label: 'Village', children: [] },
-  ulb: { label: 'Urban Local Body', children: ['prabhag'] },
-  prabhag: { label: 'Prabhag', children: ['ward'] },
-  ward: { label: 'Ward', children: ['booth'] },
-  booth: { label: 'Booth', children: [] },
+  village: { label: 'Village', children: ['booth'] },
+  ulb: { label: 'Municipal Council', children: ['prabhag'] },
+  prabhag: { label: 'Prabhag', children: ['booth'] },
+  booth: { label: 'Polling booth', children: [] },
 }
 
 const UPDATED_AT = '2026-12-01T09:30:00.000Z'
 
-/** Hindi spelling for the mock: Marathi text with ळ → ल is close enough for these names */
-const hindi = (mr: string) => mr.replace(/ळ/g, 'ल')
-const name = (en: string, mr: string, hi = hindi(mr)): LocalName => ({ en, hi, mr })
+const name = (en: string, mr: string, hi = mr): LocalName => ({ en, hi, mr })
 const slug = (text: string) =>
   text
     .toUpperCase()
@@ -34,259 +52,320 @@ function record(code: string, fields: Record<string, unknown>): MasterRecord {
 }
 
 // ---------------------------------------------------------------------------
-// Geography
+// Geography (sample grouping — see note at the top)
 // ---------------------------------------------------------------------------
 
-const talukaData: { district: string; en: string; mr: string; villages: [string, string][] }[] = [
+type Village = [string, string]
+/** ZP gat → PS gans → Gram Panchayats (first village is the GP seat) */
+const rural: { gat: Village; gans: { gan: Village; gps: Village[][] }[] }[] = [
   {
-    district: 'DIST-PUNE',
-    en: 'Haveli',
-    mr: 'हवेली',
-    villages: [
-      ['Wagholi', 'वाघोली'],
-      ['Lonikand', 'लोणीकंद'],
-      ['Kesnand', 'केसनंद'],
-      ['Uruli Kanchan', 'उरुळी कांचन'],
-      ['Loni Kalbhor', 'लोणी काळभोर'],
-      ['Manjari', 'मांजरी'],
-      ['Khed Shivapur', 'खेड शिवापूर'],
+    gat: ['Ashvi Bk', 'आश्वी बुद्रुक'],
+    gans: [
+      {
+        gan: ['Ashvi Bk', 'आश्वी बुद्रुक'],
+        gps: [
+          [
+            ['Ashvi Bk', 'आश्वी बुद्रुक'],
+            ['Ashvi Kh', 'आश्वी खुर्द'],
+          ],
+          [
+            ['Shibalapur', 'शिबलापूर'],
+            ['Ojhar Kh', 'ओझर खुर्द'],
+          ],
+        ],
+      },
+      {
+        gan: ['Pemgiri', 'पेमगिरी'],
+        gps: [
+          [
+            ['Pemgiri', 'पेमगिरी'],
+            ['Kolhewadi', 'कोल्हेवाडी'],
+          ],
+          [
+            ['Nimgaon Jali', 'निमगाव जाळी'],
+            ['Chikhali', 'चिखली'],
+          ],
+        ],
+      },
     ],
   },
   {
-    district: 'DIST-PUNE',
-    en: 'Mulshi',
-    mr: 'मुळशी',
-    villages: [
-      ['Paud', 'पौड'],
-      ['Bhukum', 'भुकुम'],
-      ['Lavale', 'लवळे'],
-      ['Pirangut', 'पिरंगुट'],
-      ['Ghotawade', 'घोटावडे'],
-      ['Male', 'माले'],
-      ['Mutha', 'मुठा'],
+    gat: ['Talegaon Dighe', 'तळेगाव दिघे'],
+    gans: [
+      {
+        gan: ['Talegaon Dighe', 'तळेगाव दिघे'],
+        gps: [
+          [
+            ['Talegaon Dighe', 'तळेगाव दिघे'],
+            ['Kasara Dumala', 'कासारा दुमाला'],
+          ],
+          [
+            ['Wadgaon Pan', 'वडगाव पान'],
+            ['Kokangaon', 'कोकणगाव'],
+          ],
+        ],
+      },
+      {
+        gan: ['Jorve', 'जोर्वे'],
+        gps: [
+          [
+            ['Jorve', 'जोर्वे'],
+            ['Rajapur', 'राजापूर'],
+          ],
+          [
+            ['Nimon', 'निमोण'],
+            ['Kauthe Kamleshwar', 'कौठे कमळेश्वर'],
+          ],
+        ],
+      },
     ],
   },
   {
-    district: 'DIST-PUNE',
-    en: 'Maval',
-    mr: 'मावळ',
-    villages: [
-      ['Kamshet', 'कामशेत'],
-      ['Karla', 'कार्ला'],
-      ['Takve', 'टाकवे'],
-      ['Vadgaon', 'वडगाव'],
-      ['Kusgaon', 'कुसगाव'],
-      ['Pawananagar', 'पवनानगर'],
+    gat: ['Ghulewadi', 'घुलेवाडी'],
+    gans: [
+      {
+        gan: ['Ghulewadi', 'घुलेवाडी'],
+        gps: [
+          [
+            ['Ghulewadi', 'घुलेवाडी'],
+            ['Gunjalwadi', 'गुंजाळवाडी'],
+          ],
+          [
+            ['Sangamner Kh', 'संगमनेर खुर्द'],
+            ['Malunje', 'मालुंजे'],
+          ],
+        ],
+      },
+      {
+        gan: ['Samnapur', 'समनापूर'],
+        gps: [
+          [
+            ['Samnapur', 'समनापूर'],
+            ['Chandanapuri', 'चंदनापुरी'],
+          ],
+          [
+            ['Dhandarphal Bk', 'धांदरफळ बुद्रुक'],
+            ['Pimparne', 'पिंपरणे'],
+          ],
+        ],
+      },
     ],
   },
   {
-    district: 'DIST-NASHIK',
-    en: 'Niphad',
-    mr: 'निफाड',
-    villages: [
-      ['Ozar', 'ओझर'],
-      ['Saykheda', 'सायखेडा'],
-      ['Chandori', 'चांदोरी'],
-      ['Pimpalgaon Baswant', 'पिंपळगाव बसवंत'],
-      ['Lasalgaon', 'लासलगाव'],
-      ['Vinchur', 'विंचूर'],
-      ['Kherwadi', 'खेरवाडी'],
-    ],
-  },
-  {
-    district: 'DIST-NASHIK',
-    en: 'Sinnar',
-    mr: 'सिन्नर',
-    villages: [
-      ['Wavi', 'वावी'],
-      ['Dapur', 'दापूर'],
-      ['Gonde', 'गोंदे'],
-      ['Nandur Shingote', 'नांदूर शिंगोटे'],
-      ['Musalgaon', 'मुसळगाव'],
-      ['Pandhurli', 'पांढुर्ली'],
-      ['Sonambe', 'सोनांबे'],
-    ],
-  },
-  {
-    district: 'DIST-NASHIK',
-    en: 'Igatpuri',
-    mr: 'इगतपुरी',
-    villages: [
-      ['Ghoti', 'घोटी'],
-      ['Bhavali', 'भावली'],
-      ['Talegaon', 'तळेगाव'],
-      ['Wadivarhe', 'वाडीवऱ्हे'],
-      ['Mundhegaon', 'मुंढेगाव'],
-      ['Dhamangaon', 'धामणगाव'],
+    gat: ['Sakur', 'साकुर'],
+    gans: [
+      {
+        gan: ['Sakur', 'साकुर'],
+        gps: [
+          [
+            ['Sakur', 'साकुर'],
+            ['Hiwargaon Pavsa', 'हिवरगाव पावसा'],
+          ],
+          [
+            ['Bota', 'बोटा'],
+            ['Mandve Bk', 'मांडवे बुद्रुक'],
+          ],
+        ],
+      },
+      {
+        gan: ['Ghargaon', 'घारगाव'],
+        gps: [
+          [
+            ['Ghargaon', 'घारगाव'],
+            ['Akalapur', 'आकलापूर'],
+          ],
+          [
+            ['Sarole Pathar', 'सारोळे पठार'],
+            ['Dolasane', 'डोळासणे'],
+          ],
+        ],
+      },
     ],
   },
 ]
 
-function geo(
-  code: string,
-  level: GeoLevel,
-  parentId: string | null,
-  label: LocalName,
-  codes: { lgdCode?: string; censusCode?: string; ecCode?: string } = {},
-) {
-  return record(code, { name: label, level, parentId, ...codes })
-}
+const PRABHAGS = 6
+const BOOTHS_PER_PRABHAG = 2
+
+/** Deterministic sample voter count per booth (650–1,349) */
+const voters = (n: number) => 650 + ((n * 7919) % 700)
 
 function buildGeography(): MasterRecord[] {
-  const rows: MasterRecord[] = [
-    geo('MH', 'state', null, name('Maharashtra', 'महाराष्ट्र'), { lgdCode: '27', censusCode: '27' }),
-    geo('DIST-PUNE', 'district', 'MH', name('Pune', 'पुणे'), { lgdCode: '9521', censusCode: '521' }),
-    geo('DIST-NASHIK', 'district', 'MH', name('Nashik', 'नाशिक'), {
-      lgdCode: '9516',
-      censusCode: '516',
-    }),
-  ]
+  const rows: MasterRecord[] = []
+  const geo = (
+    code: string,
+    level: GeoLevel,
+    parentId: string | null,
+    label: LocalName,
+    extra: Record<string, unknown> = {},
+  ) => rows.push(record(code, { name: label, level, parentId, ...extra }))
 
-  let gpSeq = 0
-  let villageSeq = 0
-  talukaData.forEach((taluka, t) => {
-    const talukaCode = `TAL-${slug(taluka.en)}`
-    rows.push(
-      geo(talukaCode, 'taluka', taluka.district, name(taluka.en, taluka.mr), {
-        lgdCode: String(94100 + t),
-        censusCode: String(4100 + t),
-      }),
-    )
-    // Two gram panchayats per taluka, each seated in the first village of its half
-    const half = Math.ceil(taluka.villages.length / 2)
-    for (const group of [taluka.villages.slice(0, half), taluka.villages.slice(half)]) {
-      const [seatEn, seatMr] = group[0]!
-      const gpCode = `GP-${slug(seatEn)}`
-      rows.push(
-        geo(gpCode, 'gp', talukaCode, name(`${seatEn} Gram Panchayat`, `${seatMr} ग्रामपंचायत`), {
-          lgdCode: String(270000 + ++gpSeq),
-        }),
-      )
-      for (const [en, mr] of group) {
-        villageSeq++
-        rows.push(
-          geo(`VIL-${slug(en)}`, 'village', gpCode, name(en, mr), {
-            lgdCode: String(560000 + villageSeq),
-            censusCode: String(554000 + villageSeq),
-          }),
-        )
-      }
-    }
-  })
-
-  rows.push(
-    geo(
-      'ULB-TALEGAON-DABHADE',
-      'ulb',
-      'DIST-PUNE',
-      name('Talegaon Dabhade Municipal Council', 'तळेगाव दाभाडे नगरपरिषद'),
-      { lgdCode: '802110' },
-    ),
+  geo(
+    CONSTITUENCY.code,
+    'constituency',
+    null,
+    name('217 – Sangamner Assembly Constituency', '२१७ – संगमनेर विधानसभा मतदारसंघ'),
+    { ecCode: CONSTITUENCY.code },
   )
 
-  const wardLetters = [
-    ['A', 'अ'],
-    ['B', 'ब'],
-    ['C', 'क'],
-  ] as const
-  const wards: string[] = []
-  for (let p = 1; p <= 4; p++) {
-    const prabhagCode = `PRB-${p}`
-    rows.push(
-      geo(prabhagCode, 'prabhag', 'ULB-TALEGAON-DABHADE', name(`Prabhag ${p}`, `प्रभाग ${p}`)),
-    )
-    for (const [en, mr] of wardLetters) {
-      const wardCode = `WARD-${p}${en}`
-      wards.push(wardCode)
-      rows.push(geo(wardCode, 'ward', prabhagCode, name(`Ward ${p}${en}`, `वॉर्ड ${p}${mr}`)))
+  let booth = 0
+  const addBooth = (parentId: string, en: string, mr: string) => {
+    booth++
+    const no = String(booth).padStart(3, '0')
+    geo(`BOOTH-${no}`, 'booth', parentId, name(`${no} – ${en}`, `${no} – ${mr}`), {
+      ecCode: `${CONSTITUENCY.code}/PS-${no}`,
+      voterCount: voters(booth),
+    })
+  }
+
+  let lgd = 563400
+  for (const { gat, gans } of rural) {
+    const gatCode = `ZPG-${slug(gat[0])}`
+    geo(gatCode, 'zp_group', CONSTITUENCY.code, name(`${gat[0]} ZP gat`, `${gat[1]} जि.प. गट`))
+    for (const { gan, gps } of gans) {
+      const ganCode = `PSG-${slug(gan[0])}`
+      geo(ganCode, 'ps_gan', gatCode, name(`${gan[0]} PS gan`, `${gan[1]} पं.स. गण`))
+      for (const villages of gps) {
+        const [seatEn, seatMr] = villages[0]!
+        const gpCode = `GP-${slug(seatEn)}`
+        geo(gpCode, 'gp', ganCode, name(`${seatEn} Gram Panchayat`, `${seatMr} ग्रामपंचायत`), {
+          lgdCode: String(++lgd),
+        })
+        for (const [en, mr] of villages) {
+          const villageCode = `VIL-${slug(en)}`
+          geo(villageCode, 'village', gpCode, name(en, mr), { lgdCode: String(++lgd) })
+          addBooth(villageCode, `Z.P. Primary School, ${en}`, `जि.प. प्राथमिक शाळा, ${mr}`)
+        }
+      }
     }
   }
 
-  // 30 booths over 12 wards: the first 6 wards get 3, the rest 2
-  let booth = 101
-  wards.forEach((wardCode, w) => {
-    for (let b = 0; b < (w < 6 ? 3 : 2); b++, booth++) {
-      const room = (booth % 4) + 1
-      rows.push(
-        geo(
-          `BOOTH-${booth}`,
-          'booth',
-          wardCode,
-          name(
-            `Booth ${booth} – ZP School, Room ${room}`,
-            `मतदान केंद्र ${booth} – जि.प. शाळा, खोली ${room}`,
-          ),
-          { ecCode: `AC-187/PS-${booth}` },
-        ),
+  geo(
+    'ULB-SANGAMNER',
+    'ulb',
+    CONSTITUENCY.code,
+    name('Sangamner Municipal Council', 'संगमनेर नगरपरिषद'),
+    {
+      lgdCode: '802254',
+    },
+  )
+  for (let p = 1; p <= PRABHAGS; p++) {
+    const prabhagCode = `PRB-${p}`
+    geo(prabhagCode, 'prabhag', 'ULB-SANGAMNER', name(`Prabhag ${p}`, `प्रभाग ${p}`))
+    for (let b = 1; b <= BOOTHS_PER_PRABHAG; b++) {
+      const school = (p - 1) * BOOTHS_PER_PRABHAG + b
+      addBooth(
+        prabhagCode,
+        `Nagar Parishad School No. ${school}, Prabhag ${p}`,
+        `नगरपरिषद शाळा क्र. ${school}, प्रभाग ${p}`,
       )
     }
-  })
-
+  }
   return rows
 }
 
 // ---------------------------------------------------------------------------
-// Departments, officers, priorities, complaint categories
+// Government offices the MLA's office follows up with
 // ---------------------------------------------------------------------------
 
 const departments: [string, LocalName, string][] = [
   [
-    'DEP-WATER',
-    name('Water Supply & Sanitation', 'पाणीपुरवठा व स्वच्छता विभाग', 'जल आपूर्ति एवं स्वच्छता विभाग'),
-    'S. R. Kulkarni',
+    'DEP-TAHSIL',
+    name('Tahsil Office, Sangamner', 'तहसील कार्यालय, संगमनेर', 'तहसील कार्यालय, संगमनेर'),
+    'Tahsildar',
   ],
-  ['DEP-PWD', name('Public Works', 'सार्वजनिक बांधकाम विभाग', 'लोक निर्माण विभाग'), 'A. B. Deshmukh'],
+  [
+    'DEP-PS',
+    name('Panchayat Samiti, Sangamner', 'पंचायत समिती, संगमनेर', 'पंचायत समिति, संगमनेर'),
+    'Block Development Officer',
+  ],
+  [
+    'DEP-NP',
+    name('Sangamner Municipal Council', 'संगमनेर नगरपरिषद', 'संगमनेर नगर परिषद'),
+    'Chief Officer',
+  ],
+  [
+    'DEP-MSEDCL',
+    name('MSEDCL Sangamner Division', 'महावितरण, संगमनेर विभाग', 'महावितरण, संगमनेर विभाग'),
+    'Executive Engineer',
+  ],
+  [
+    'DEP-PWD',
+    name(
+      'Public Works Sub-division, Sangamner',
+      'सार्वजनिक बांधकाम उपविभाग, संगमनेर',
+      'लोक निर्माण उपविभाग, संगमनेर',
+    ),
+    'Deputy Engineer',
+  ],
+  [
+    'DEP-ZP-WATER',
+    name(
+      'ZP Rural Water Supply, Sangamner',
+      'जि.प. ग्रामीण पाणीपुरवठा उपविभाग, संगमनेर',
+      'जि.प. ग्रामीण जल आपूर्ति, संगमनेर',
+    ),
+    'Deputy Engineer',
+  ],
   [
     'DEP-HEALTH',
-    name('Public Health', 'सार्वजनिक आरोग्य विभाग', 'जन स्वास्थ्य विभाग'),
-    'Dr. M. K. Patil',
+    name('Sub-District Hospital, Sangamner', 'उपजिल्हा रुग्णालय, संगमनेर', 'उप-जिला अस्पताल, संगमनेर'),
+    'Medical Superintendent',
   ],
   [
-    'DEP-POWER',
-    name('Electricity (MSEDCL)', 'महावितरण (वीज)', 'बिजली विभाग (महावितरण)'),
-    'R. S. Jadhav',
+    'DEP-IRRIGATION',
+    name('Irrigation – Pravara Canals', 'जलसंपदा विभाग – प्रवरा कालवे', 'जल संसाधन विभाग – प्रवरा नहरें'),
+    'Executive Engineer',
   ],
-  ['DEP-REVENUE', name('Revenue', 'महसूल विभाग', 'राजस्व विभाग'), 'V. N. Shinde'],
-  ['DEP-EDU', name('Education', 'शिक्षण विभाग', 'शिक्षा विभाग'), 'P. D. Gaikwad'],
-  ['DEP-AGRI', name('Agriculture', 'कृषी विभाग', 'कृषि विभाग'), 'K. L. Pawar'],
-  ['DEP-URBAN', name('Urban Development', 'नगरविकास विभाग', 'नगर विकास विभाग'), 'N. G. More'],
+  [
+    'DEP-AGRI',
+    name('Taluka Agriculture Office', 'तालुका कृषी अधिकारी कार्यालय', 'तालुका कृषि अधिकारी कार्यालय'),
+    'Taluka Agriculture Officer',
+  ],
+  [
+    'DEP-SUPPLY',
+    name('Supply (Ration) Office', 'पुरवठा विभाग, तहसील कार्यालय', 'आपूर्ति (राशन) कार्यालय'),
+    'Supply Inspector',
+  ],
+  [
+    'DEP-WCD',
+    name(
+      'Child Development Project Office (ICDS)',
+      'एकात्मिक बाल विकास प्रकल्प कार्यालय',
+      'एकीकृत बाल विकास परियोजना कार्यालय',
+    ),
+    'Child Development Project Officer',
+  ],
+  [
+    'DEP-POLICE',
+    name('Sangamner Police', 'संगमनेर पोलीस', 'संगमनेर पुलिस'),
+    'Sub-Divisional Police Officer',
+  ],
 ]
 
-const officerNames = [
-  'Anita Patil',
-  'Rahul Deshmukh',
-  'Sunita Kulkarni',
-  'Vikas Jadhav',
-  'Priya Shinde',
-  'Sanjay Pawar',
-  'Meera Gaikwad',
-  'Arjun More',
-  'Kavita Bhosale',
-  'Nitin Chavan',
-  'Swati Joshi',
-  'Ganesh Kale',
-  'Pooja Salunkhe',
-  'Amol Thorat',
-  'Rekha Sawant',
-  'Mahesh Kadam',
-  'Shweta Nikam',
-  'Rohit Wagh',
-  'Deepali Mane',
-  'Sachin Shelke',
-  'Asha Gholap',
-  'Vinod Ingale',
-  'Neha Bhagat',
-  'Prakash Mhatre',
-  'Jyoti Lokhande',
-]
-const designations = [
-  'Executive Engineer',
-  'Deputy Engineer',
-  'Medical Officer',
-  'Section Officer',
-  'Junior Engineer',
-  'Block Development Officer',
-  'Tahsildar',
+/** [name, designation, department, jurisdiction] — sample people */
+const officers: [string, string, string, string][] = [
+  ['Anil Gaikwad', 'Tahsildar', 'DEP-TAHSIL', 'AC-217'],
+  ['Sunita Wagh', 'Naib Tahsildar', 'DEP-TAHSIL', 'AC-217'],
+  ['Rahul Kale', 'Talathi', 'DEP-TAHSIL', 'GP-ASHVI-BK'],
+  ['Pooja Thorat', 'Talathi', 'DEP-TAHSIL', 'GP-TALEGAON-DIGHE'],
+  ['Sachin Dighe', 'Talathi', 'DEP-TAHSIL', 'GP-SAKUR'],
+  ['Meena Kadam', 'Block Development Officer', 'DEP-PS', 'AC-217'],
+  ['Ganesh Shinde', 'Gram Sevak', 'DEP-PS', 'GP-JORVE'],
+  ['Kavita Pawar', 'Gram Sevak', 'DEP-PS', 'GP-SAMNAPUR'],
+  ['Vijay More', 'Gram Sevak', 'DEP-PS', 'GP-GHARGAON'],
+  ['Rekha Deshmukh', 'Chief Officer', 'DEP-NP', 'ULB-SANGAMNER'],
+  ['Prakash Jadhav', 'Executive Engineer', 'DEP-MSEDCL', 'AC-217'],
+  ['Amol Nikam', 'Junior Engineer', 'DEP-MSEDCL', 'ZPG-ASHVI-BK'],
+  ['Deepak Bhalerao', 'Junior Engineer', 'DEP-MSEDCL', 'ZPG-SAKUR'],
+  ['Swati Kulkarni', 'Deputy Engineer', 'DEP-PWD', 'AC-217'],
+  ['Mahesh Sawant', 'Deputy Engineer', 'DEP-ZP-WATER', 'AC-217'],
+  ['Dr. Neha Joshi', 'Medical Superintendent', 'DEP-HEALTH', 'AC-217'],
+  ['Santosh Varpe', 'Executive Engineer', 'DEP-IRRIGATION', 'AC-217'],
+  ['Asha Gholap', 'Taluka Agriculture Officer', 'DEP-AGRI', 'AC-217'],
+  ['Nitin Shelke', 'Supply Inspector', 'DEP-SUPPLY', 'AC-217'],
+  ['Jyoti Mhaske', 'Child Development Project Officer', 'DEP-WCD', 'AC-217'],
+  ['Ravindra Kolhe', 'Sub-Divisional Police Officer', 'DEP-POLICE', 'AC-217'],
 ]
 
 const priorities: [string, LocalName, number, number][] = [
@@ -300,32 +379,68 @@ type Sub = [string, LocalName, string[], string, number]
 const categories: { code: string; name: LocalName; department: string; subs: Sub[] }[] = [
   {
     code: 'CAT-WATER',
-    name: name('Water supply', 'पाणीपुरवठा', 'जल आपूर्ति'),
-    department: 'DEP-WATER',
+    name: name('Drinking water', 'पिण्याचे पाणी', 'पेयजल'),
+    department: 'DEP-ZP-WATER',
     subs: [
       [
-        'NO-SUPPLY',
-        name('No water supply', 'पाणीपुरवठा बंद', 'पानी की आपूर्ति बंद'),
-        ['no water', 'tap dry', 'पाणी नाही'],
-        'HIGH',
-        48,
-      ],
-      [
-        'CONTAMINATED',
-        name('Contaminated water', 'दूषित पाणी', 'दूषित पानी'),
-        ['dirty water', 'smell', 'गढूळ पाणी'],
+        'TANKER',
+        name(
+          'No drinking water / tanker needed',
+          'पिण्याचे पाणी नाही / टँकरची मागणी',
+          'पेयजल नहीं / टैंकर की मांग',
+        ),
+        ['tanker', 'टँकर', 'पाणी नाही'],
         'CRITICAL',
         24,
       ],
       [
         'LEAKAGE',
-        name(
-          'Pipeline leakage',
-          'ग्रामीण पाणीपुरवठा योजनेच्या मुख्य जलवाहिनीला लागलेली गळती व त्यामुळे होणारा पाण्याचा अपव्यय',
-          'पाइपलाइन रिसाव',
-        ),
-        ['leak', 'pipe burst', 'गळती'],
+        name('Pipeline leakage', 'जलवाहिनी गळती', 'पाइपलाइन रिसाव'),
+        ['leak', 'गळती'],
         'MEDIUM',
+        72,
+      ],
+      [
+        'JJM',
+        name(
+          'Jal Jeevan Mission work pending',
+          'जल जीवन मिशन अंतर्गत नळ जोडणीचे काम अपूर्ण असल्याने घरोघरी पाणीपुरवठा सुरू झालेला नाही',
+          'जल जीवन मिशन का काम अधूरा',
+        ),
+        ['jal jeevan', 'नळ जोडणी'],
+        'MEDIUM',
+        120,
+      ],
+    ],
+  },
+  {
+    code: 'CAT-REVENUE',
+    name: name('Revenue & certificates', 'महसूल व दाखले', 'राजस्व व प्रमाणपत्र'),
+    department: 'DEP-TAHSIL',
+    subs: [
+      [
+        'SATBARA',
+        name('7/12 extract correction', 'सातबारा उतारा दुरुस्ती', '7/12 उतारा सुधार'),
+        ['7/12', 'सातबारा', 'satbara'],
+        'MEDIUM',
+        120,
+      ],
+      [
+        'FERFAR',
+        name('Mutation (ferfar) pending', 'फेरफार नोंद प्रलंबित', 'नामांतरण (फेरफार) लंबित'),
+        ['ferfar', 'फेरफार', 'mutation'],
+        'MEDIUM',
+        120,
+      ],
+      [
+        'CERTIFICATE',
+        name(
+          'Income / caste certificate delay',
+          'उत्पन्न / जात दाखल्यास विलंब',
+          'आय / जाति प्रमाणपत्र में देरी',
+        ),
+        ['dakhla', 'दाखला', 'certificate'],
+        'HIGH',
         72,
       ],
     ],
@@ -335,47 +450,18 @@ const categories: { code: string; name: LocalName; department: string; subs: Sub
     name: name('Roads', 'रस्ते', 'सड़कें'),
     department: 'DEP-PWD',
     subs: [
-      ['POTHOLES', name('Potholes', 'खड्डे', 'गड्ढे'), ['pothole', 'खड्डा'], 'MEDIUM', 72],
       [
-        'RAIN-DAMAGE',
-        name('Road damaged by rain', 'पावसामुळे रस्ता खराब', 'बारिश से सड़क खराब'),
-        ['washed away', 'landslide'],
-        'HIGH',
-        48,
-      ],
-      [
-        'ENCROACHMENT',
-        name('Encroachment on road', 'रस्त्यावर अतिक्रमण', 'सड़क पर अतिक्रमण'),
-        ['encroachment', 'अतिक्रमण'],
-        'LOW',
+        'VILLAGE-ROAD',
+        name('Village road repair', 'गाव रस्ता दुरुस्ती', 'गांव सड़क मरम्मत'),
+        ['road', 'रस्ता', 'खड्डे'],
+        'MEDIUM',
         120,
       ],
-    ],
-  },
-  {
-    code: 'CAT-SANITATION',
-    name: name('Sanitation', 'स्वच्छता', 'स्वच्छता'),
-    department: 'DEP-WATER',
-    subs: [
       [
-        'GARBAGE',
-        name('Garbage not collected', 'कचरा उचलला नाही', 'कचरा नहीं उठाया गया'),
-        ['garbage', 'waste', 'कचरा'],
-        'MEDIUM',
-        48,
-      ],
-      [
-        'DRAINAGE',
-        name('Blocked drainage', 'गटार तुंबले', 'नाली जाम'),
-        ['gutter', 'drain', 'गटार'],
+        'CULVERT',
+        name('Bridge / culvert damaged', 'पूल / मोरी नादुरुस्त', 'पुल / पुलिया क्षतिग्रस्त'),
+        ['bridge', 'मोरी', 'पूल'],
         'HIGH',
-        48,
-      ],
-      [
-        'TOILET',
-        name('Public toilet unclean', 'सार्वजनिक शौचालय अस्वच्छ', 'सार्वजनिक शौचालय गंदा'),
-        ['toilet', 'शौचालय'],
-        'LOW',
         72,
       ],
     ],
@@ -383,97 +469,125 @@ const categories: { code: string; name: LocalName; department: string; subs: Sub
   {
     code: 'CAT-POWER',
     name: name('Electricity', 'वीज', 'बिजली'),
-    department: 'DEP-POWER',
+    department: 'DEP-MSEDCL',
     subs: [
       [
-        'STREETLIGHT',
-        name('Streetlight not working', 'पथदिवा बंद', 'स्ट्रीट लाइट बंद'),
-        ['streetlight', 'dark road'],
-        'LOW',
-        72,
-      ],
-      [
-        'OUTAGE',
-        name('Power outage', 'वीजपुरवठा खंडित', 'बिजली गुल'),
-        ['no power', 'load shedding', 'लाईट गेली'],
-        'HIGH',
-        24,
-      ],
-      [
-        'POLE',
-        name('Dangerous electric pole', 'धोकादायक विजेचा खांब', 'खतरनाक बिजली का खंभा'),
-        ['pole', 'live wire'],
+        'TRANSFORMER',
+        name('Transformer (DP) failed', 'रोहित्र (डीपी) नादुरुस्त', 'ट्रांसफार्मर खराब'),
+        ['dp', 'रोहित्र', 'transformer'],
         'CRITICAL',
         24,
+      ],
+      [
+        'AGRI-PUMP',
+        name('Farm pump supply hours', 'शेतीपंप वीजपुरवठा वेळापत्रक', 'कृषि पंप बिजली आपूर्ति'),
+        ['krushi pump', 'शेतीपंप', 'load shedding'],
+        'HIGH',
+        48,
       ],
     ],
   },
   {
-    code: 'CAT-HEALTH',
-    name: name('Health', 'आरोग्य', 'स्वास्थ्य'),
-    department: 'DEP-HEALTH',
+    code: 'CAT-WELFARE',
+    name: name('Welfare schemes', 'कल्याणकारी योजना', 'कल्याणकारी योजनाएँ'),
+    department: 'DEP-SUPPLY',
     subs: [
       [
-        'DOCTOR-ABSENT',
-        name('PHC doctor absent', 'प्राथमिक आरोग्य केंद्रात डॉक्टर अनुपस्थित', 'पीएचसी में डॉक्टर अनुपस्थित'),
-        ['doctor', 'phc'],
+        'LADKI-BAHIN',
+        name(
+          'Ladki Bahin instalment not received',
+          'लाडकी बहीण हप्ता मिळाला नाही',
+          'लाडकी बहिण किस्त नहीं मिली',
+        ),
+        ['ladki bahin', 'लाडकी बहीण'],
         'HIGH',
-        24,
+        72,
       ],
       [
-        'MEDICINE',
-        name('Medicine shortage', 'औषधांचा तुटवडा', 'दवाइयों की कमी'),
-        ['medicine', 'औषध'],
-        'HIGH',
-        48,
-      ],
-      [
-        'MOSQUITO',
-        name('Mosquito breeding', 'डासांची उत्पत्ती', 'मच्छरों का प्रजनन'),
-        ['mosquito', 'dengue', 'डास'],
+        'RATION',
+        name('Ration card issue', 'शिधापत्रिका समस्या', 'राशन कार्ड समस्या'),
+        ['ration', 'रेशन', 'शिधापत्रिका'],
         'MEDIUM',
         72,
       ],
     ],
   },
+  {
+    code: 'CAT-FARM',
+    name: name('Agriculture & irrigation', 'शेती व सिंचन', 'कृषि व सिंचाई'),
+    department: 'DEP-AGRI',
+    subs: [
+      [
+        'CROP-INSURANCE',
+        name('Crop insurance claim', 'पीक विमा दावा', 'फसल बीमा दावा'),
+        ['pik vima', 'पीक विमा'],
+        'HIGH',
+        120,
+      ],
+      [
+        'CANAL',
+        name('Canal water rotation', 'कालवा पाणी आवर्तन', 'नहर पानी रोटेशन'),
+        ['canal', 'कालवा', 'आवर्तन'],
+        'HIGH',
+        48,
+      ],
+    ],
+  },
 ]
 
 // ---------------------------------------------------------------------------
-// Lookups and administration
+// MLA office: roles, staff, party cadre
 // ---------------------------------------------------------------------------
 
 export const PERMISSIONS = [
   'masters.manage',
-  'complaints.view',
-  'complaints.assign',
-  'complaints.resolve',
+  'grievances.view',
+  'grievances.assign',
+  'grievances.close',
+  'cadre.manage',
   'reports.view',
   'pii.reveal',
 ]
 
+/** MLA office contact used in the constituency profile */
+const MLA_OFFICE_PHONE = '02425-22xxxx'
+
 /** A fresh, mutable copy of every seed table, keyed by master */
 export function createSeed(): Record<string, MasterRecord[]> {
   return {
+    constituency: [
+      record(CONSTITUENCY.code, {
+        acNumber: CONSTITUENCY.acNumber,
+        name: CONSTITUENCY.name,
+        district: CONSTITUENCY.district.en,
+        lokSabha: CONSTITUENCY.lokSabha,
+        state: CONSTITUENCY.state,
+        reservation: CONSTITUENCY.reservation,
+        mlaName: 'To be set at onboarding',
+        officeAddress: 'MLA Public Relations Office, Sangamner',
+        officePhone: MLA_OFFICE_PHONE,
+      }),
+    ],
+
     geography: buildGeography(),
 
-    department: departments.map(([code, label, headName], i) =>
+    department: departments.map(([code, label, headDesignation]) =>
       record(code, {
         name: label,
-        headName,
-        email: `${code.slice(4).toLowerCase()}@zp-demo.example.in`,
-        phone: `020-2612${String(4100 + i * 37).padStart(4, '0')}`,
+        headName: headDesignation,
+        email: `${code.slice(4).toLowerCase()}@sangamner-demo.example.in`,
+        phone: '02425-2xxxxx',
       }),
     ),
 
-    officer: officerNames.map((fullName, i) =>
+    officer: officers.map(([fullName, designation, departmentId, areaId], i) =>
       record(`OFF-${String(i + 1).padStart(3, '0')}`, {
         name: fullName,
-        designation: designations[i % designations.length],
-        departmentId: departments[i % departments.length]![0],
-        districtId: i % 3 === 2 ? 'DIST-NASHIK' : 'DIST-PUNE',
+        designation,
+        departmentId,
+        areaId,
         mobile: `98${String(22013210 + i * 7919).slice(0, 8)}`,
-        email: `${fullName.toLowerCase().replace(' ', '.')}@zp-demo.example.in`,
-        active: i % 9 !== 4,
+        email: `${fullName.toLowerCase().replace(/[^a-z]+/g, '.')}@sangamner-demo.example.in`,
       }),
     ),
 
@@ -495,7 +609,12 @@ export function createSeed(): Record<string, MasterRecord[]> {
           name: label,
           parentId: parent.code,
           keywords,
-          departmentId: parent.department,
+          departmentId:
+            code === 'LADKI-BAHIN'
+              ? 'DEP-WCD'
+              : code === 'CANAL'
+                ? 'DEP-IRRIGATION'
+                : parent.department,
           priorityId,
           slaHours,
         }),
@@ -505,44 +624,60 @@ export function createSeed(): Record<string, MasterRecord[]> {
     status: (
       [
         ['NEW', name('New', 'नवीन', 'नया'), false],
-        ['ASSIGNED', name('Assigned', 'नियुक्त', 'सौंपा गया'), false],
-        ['IN_PROGRESS', name('In progress', 'प्रगतीपथावर', 'प्रगति पर'), false],
-        ['ON_HOLD', name('On hold', 'स्थगित', 'रोका गया'), false],
+        ['FORWARDED', name('Forwarded to department', 'विभागाकडे पाठवले', 'विभाग को भेजा'), false],
+        [
+          'FOLLOW_UP',
+          name('Follow-up with officer', 'अधिकाऱ्यांकडे पाठपुरावा', 'अधिकारी से अनुवर्ती'),
+          false,
+        ],
         ['RESOLVED', name('Resolved', 'निराकरण झाले', 'हल किया गया'), false],
-        ['CLOSED', name('Closed', 'बंद', 'बंद'), true],
-        ['REJECTED', name('Rejected', 'नाकारले', 'अस्वीकृत'), true],
+        [
+          'CLOSED',
+          name('Closed – citizen informed', 'बंद – नागरिकास कळवले', 'बंद – नागरिक को सूचित'),
+          true,
+        ],
+        ['OUT_OF_SCOPE', name('Outside jurisdiction', 'कार्यक्षेत्राबाहेर', 'क्षेत्राधिकार से बाहर'), true],
       ] as const
     ).map(([code, label, isFinal], i) => record(code, { name: label, order: i + 1, isFinal })),
 
     channel: (
       [
-        ['CALL', name('Call centre', 'कॉल सेंटर', 'कॉल सेंटर')],
+        ['JANATA_DARBAR', name('Janata Darbar', 'जनता दरबार', 'जनता दरबार')],
+        ['OFFICE_VISIT', name('Visit to MLA office', 'आमदार कार्यालय भेट', 'विधायक कार्यालय भेंट')],
+        ['PHONE', name('Phone call', 'दूरध्वनी', 'फ़ोन कॉल')],
         ['WHATSAPP', name('WhatsApp', 'व्हॉट्सॲप', 'व्हाट्सऐप')],
-        ['WEB', name('Web portal', 'वेब पोर्टल', 'वेब पोर्टल')],
-        ['APP', name('Mobile app', 'मोबाइल ॲप', 'मोबाइल ऐप')],
-        ['WALK_IN', name('Walk-in', 'प्रत्यक्ष भेट', 'व्यक्तिगत रूप से')],
+        ['LETTER', name('Letter / application', 'अर्ज / पत्र', 'आवेदन / पत्र')],
+        ['KARYAKARTA', name('Through a karyakarta', 'कार्यकर्त्यामार्फत', 'कार्यकर्ता के माध्यम से')],
         ['SOCIAL', name('Social media', 'समाजमाध्यम', 'सोशल मीडिया')],
       ] as const
     ).map(([code, label]) => record(code, { name: label })),
 
     language: (
       [
-        ['EN', name('English', 'इंग्रजी', 'अंग्रेज़ी'), 'Latin', 'English'],
-        ['HI', name('Hindi', 'हिंदी', 'हिन्दी'), 'Devanagari', 'हिन्दी'],
         ['MR', name('Marathi', 'मराठी', 'मराठी'), 'Devanagari', 'मराठी'],
+        ['HI', name('Hindi', 'हिंदी', 'हिन्दी'), 'Devanagari', 'हिन्दी'],
+        ['EN', name('English', 'इंग्रजी', 'अंग्रेज़ी'), 'Latin', 'English'],
       ] as const
     ).map(([code, label, script, nativeName]) => record(code, { name: label, script, nativeName })),
 
     role: (
       [
-        ['ADMIN', 'Administrator', PERMISSIONS],
+        ['MLA', 'MLA', PERMISSIONS],
+        ['PA', 'Personal assistant', PERMISSIONS],
         [
-          'SUPERVISOR',
-          'Supervisor',
-          ['complaints.view', 'complaints.assign', 'reports.view', 'pii.reveal'],
+          'OFFICE_HEAD',
+          'Office coordinator',
+          [
+            'grievances.view',
+            'grievances.assign',
+            'grievances.close',
+            'reports.view',
+            'pii.reveal',
+          ],
         ],
-        ['OPERATOR', 'Call centre operator', ['complaints.view', 'complaints.assign']],
-        ['VIEWER', 'Viewer', ['complaints.view', 'reports.view']],
+        ['OPERATOR', 'Data entry operator', ['grievances.view', 'grievances.assign']],
+        ['FIELD', 'Field coordinator', ['grievances.view', 'cadre.manage']],
+        ['VIEWER', 'Viewer', ['grievances.view', 'reports.view']],
       ] as const
     ).map(([code, label, permissions]) =>
       record(code, { name: label, permissions: [...permissions] }),
@@ -550,44 +685,65 @@ export function createSeed(): Record<string, MasterRecord[]> {
 
     user: (
       [
-        ['USR-001', 'Kiran Desai', 'ADMIN', ''],
-        ['USR-002', 'Manisha Pathak', 'SUPERVISOR', 'DEP-WATER'],
-        ['USR-003', 'Suresh Naik', 'SUPERVISOR', 'DEP-PWD'],
-        ['USR-004', 'Lata Kamble', 'OPERATOR', ''],
-        ['USR-005', 'Ajay Rane', 'OPERATOR', ''],
-        ['USR-006', 'Varsha Dhole', 'OPERATOR', ''],
-        ['USR-007', 'Tushar Bhise', 'VIEWER', 'DEP-HEALTH'],
-        ['USR-008', 'Shalini Mohite', 'VIEWER', ''],
+        ['USR-001', 'MLA (account)', 'MLA'],
+        ['USR-002', 'Sandeep Navale', 'PA'],
+        ['USR-003', 'Manisha Deshmukh', 'OFFICE_HEAD'],
+        ['USR-004', 'Lata Kamble', 'OPERATOR'],
+        ['USR-005', 'Ajay Gunjal', 'OPERATOR'],
+        ['USR-006', 'Tushar Wakchaure', 'FIELD'],
+        ['USR-007', 'Shalini Mohite', 'VIEWER'],
       ] as const
-    ).map(([code, fullName, roleId, departmentId], i) =>
+    ).map(([code, fullName, roleId], i) =>
       record(code, {
         name: fullName,
-        email: `${fullName.toLowerCase().replace(' ', '.')}@ems-demo.example.in`,
+        email: `${code.toLowerCase()}@sangamner-demo.example.in`,
         mobile: `97${String(30112450 + i * 6151).slice(0, 8)}`,
         roleId,
-        departmentId: departmentId || undefined,
       }),
     ),
 
     cadre: (
       [
-        ['Dnyaneshwar Kale', 'Taluka coordinator', 'DIST-PUNE', 'TAL-HAVELI'],
-        ['Sarika Wable', 'Booth president', 'DIST-PUNE', 'TAL-HAVELI'],
-        ['Yogesh Barne', 'Ward president', 'DIST-PUNE', 'TAL-MAVAL'],
-        ['Rupali Hande', 'Volunteer', 'DIST-PUNE', 'TAL-MULSHI'],
-        ['Balasaheb Shirsat', 'Taluka coordinator', 'DIST-NASHIK', 'TAL-NIPHAD'],
-        ['Chhaya Darade', 'Booth president', 'DIST-NASHIK', 'TAL-SINNAR'],
-        ['Rameshwar Gite', 'Volunteer', 'DIST-NASHIK', 'TAL-IGATPURI'],
-        ['Komal Sangle', 'Volunteer', 'DIST-NASHIK', 'TAL-NIPHAD'],
-        ['Hemant Zende', 'Ward president', 'DIST-PUNE', 'TAL-MAVAL'],
-        ['Archana Ugale', 'Booth president', 'DIST-NASHIK', 'TAL-SINNAR'],
+        ['Dnyaneshwar Kale', 'ZP gat pramukh', 'ZPG-ASHVI-BK', '', '', ''],
+        [
+          'Sarika Wable',
+          'Booth pramukh',
+          'ZPG-ASHVI-BK',
+          'PSG-ASHVI-BK',
+          'GP-ASHVI-BK',
+          'BOOTH-001',
+        ],
+        ['Yogesh Barne', 'PS gan pramukh', 'ZPG-TALEGAON-DIGHE', 'PSG-JORVE', '', ''],
+        [
+          'Rupali Hande',
+          'Village pramukh',
+          'ZPG-TALEGAON-DIGHE',
+          'PSG-TALEGAON-DIGHE',
+          'GP-WADGAON-PAN',
+          '',
+        ],
+        ['Balasaheb Shirsat', 'ZP gat pramukh', 'ZPG-SAKUR', '', '', ''],
+        ['Chhaya Darade', 'Booth pramukh', 'ZPG-SAKUR', 'PSG-GHARGAON', 'GP-GHARGAON', 'BOOTH-025'],
+        ['Rameshwar Gite', 'Village pramukh', 'ZPG-GHULEWADI', 'PSG-SAMNAPUR', 'GP-SAMNAPUR', ''],
+        [
+          'Komal Sangle',
+          'Booth pramukh',
+          'ZPG-GHULEWADI',
+          'PSG-GHULEWADI',
+          'GP-GHULEWADI',
+          'BOOTH-017',
+        ],
+        ['Hemant Zende', 'Prabhag pramukh', '', '', '', 'BOOTH-033'],
+        ['Archana Ugale', 'Booth pramukh', '', '', '', 'BOOTH-036'],
       ] as const
-    ).map(([fullName, designation, districtId, talukaId], i) =>
+    ).map(([fullName, designation, zpGroupId, psGanId, gpId, boothId], i) =>
       record(`CAD-${String(i + 1).padStart(3, '0')}`, {
         name: fullName,
         designation,
-        districtId,
-        talukaId,
+        zpGroupId: zpGroupId || undefined,
+        psGanId: psGanId || undefined,
+        gpId: gpId || undefined,
+        boothId: boothId || undefined,
         mobile: `90${String(11223340 + i * 4517).slice(0, 8)}`,
         joinedOn: `2025-${String((i % 12) + 1).padStart(2, '0')}-15`,
       }),
@@ -596,10 +752,40 @@ export function createSeed(): Record<string, MasterRecord[]> {
     scheme: (
       [
         [
-          'SCH-JJM',
-          name('Jal Jeevan Mission', 'जल जीवन मिशन', 'जल जीवन मिशन'),
-          'DEP-WATER',
-          '2019-08-15',
+          'SCH-LADKI-BAHIN',
+          name(
+            'Mukhyamantri Majhi Ladki Bahin Yojana',
+            'मुख्यमंत्री माझी लाडकी बहीण योजना',
+            'मुख्यमंत्री माझी लाडकी बहिण योजना',
+          ),
+          'DEP-WCD',
+          '2024-07-01',
+        ],
+        [
+          'SCH-PM-KISAN',
+          name('PM Kisan Samman Nidhi', 'प्रधानमंत्री किसान सन्मान निधी', 'प्रधानमंत्री किसान सम्मान निधि'),
+          'DEP-AGRI',
+          '2019-02-24',
+        ],
+        [
+          'SCH-NAMO-SHETKARI',
+          name(
+            'Namo Shetkari Mahasanman Nidhi',
+            'नमो शेतकरी महासन्मान निधी',
+            'नमो शेतकरी महासम्मान निधि',
+          ),
+          'DEP-AGRI',
+          '2023-10-26',
+        ],
+        [
+          'SCH-SANJAY-GANDHI',
+          name(
+            'Sanjay Gandhi Niradhar Anudan Yojana',
+            'संजय गांधी निराधार अनुदान योजना',
+            'संजय गांधी निराधार अनुदान योजना',
+          ),
+          'DEP-TAHSIL',
+          '1980-01-01',
         ],
         [
           'SCH-PMAY-G',
@@ -608,8 +794,14 @@ export function createSeed(): Record<string, MasterRecord[]> {
             'प्रधानमंत्री आवास योजना – ग्रामीण',
             'प्रधानमंत्री आवास योजना – ग्रामीण',
           ),
-          'DEP-REVENUE',
+          'DEP-PS',
           '2016-04-01',
+        ],
+        [
+          'SCH-JJM',
+          name('Jal Jeevan Mission', 'जल जीवन मिशन', 'जल जीवन मिशन'),
+          'DEP-ZP-WATER',
+          '2019-08-15',
         ],
         [
           'SCH-MJPJAY',
@@ -620,32 +812,6 @@ export function createSeed(): Record<string, MasterRecord[]> {
           ),
           'DEP-HEALTH',
           '2012-07-02',
-        ],
-        [
-          'SCH-SBM-G',
-          name(
-            'Swachh Bharat Mission – Gramin',
-            'स्वच्छ भारत मिशन – ग्रामीण',
-            'स्वच्छ भारत मिशन – ग्रामीण',
-          ),
-          'DEP-WATER',
-          '2014-10-02',
-        ],
-        [
-          'SCH-MGSY',
-          name(
-            'Mukhyamantri Gram Sadak Yojana',
-            'मुख्यमंत्री ग्राम सडक योजना',
-            'मुख्यमंत्री ग्राम सड़क योजना',
-          ),
-          'DEP-PWD',
-          '2015-04-01',
-        ],
-        [
-          'SCH-SHETTALE',
-          name('Magel Tyala Shettale', 'मागेल त्याला शेततळे', 'मांगे उसे खेत तालाब'),
-          'DEP-AGRI',
-          '2016-02-17',
         ],
       ] as const
     ).map(([code, label, departmentId, startDate]) =>
@@ -661,46 +827,45 @@ export function createSeed(): Record<string, MasterRecord[]> {
         ['HOL-2027-MAHARASHTRA', 'Maharashtra Day', '2027-05-01', 'public'],
         ['HOL-2027-INDEPENDENCE', 'Independence Day', '2027-08-15', 'public'],
         ['HOL-2027-GANDHI', 'Gandhi Jayanti', '2027-10-02', 'public'],
-        ['HOL-2027-ZP-FOUNDATION', 'Zilla Parishad Foundation Day', '2027-05-01', 'local'],
       ] as const
     ).map(([code, label, date, type]) => record(code, { name: label, date, type })),
 
     template: (
       [
         [
-          'TPL-ACK-SMS',
-          'Complaint registered',
-          'SMS',
-          'EN',
-          'Dear {citizen_name}, your complaint {ticket_no} about {category} is registered. Track it at {link}',
-        ],
-        [
-          'TPL-ACK-WA-MR',
+          'TPL-ACK-MR',
           'तक्रार नोंदणी',
           'WHATSAPP',
           'MR',
-          'नमस्कार {citizen_name}, आपली तक्रार {ticket_no} ({category}) नोंदवली आहे. स्थिती पाहा: {link}',
+          'नमस्कार {citizen_name}, आपली तक्रार {ticket_no} ({category}) आमदार कार्यालयात नोंदवली आहे. संपर्क: {office_phone} – {mla_name}',
         ],
         [
-          'TPL-ASSIGNED',
-          'Complaint assigned',
+          'TPL-FORWARDED-MR',
+          'विभागाकडे पाठवले',
           'SMS',
-          'EN',
-          'Complaint {ticket_no} is assigned to {officer_name}, {department}. Expected by {due_date}.',
+          'MR',
+          'तक्रार {ticket_no} {department} कडे पाठवली आहे. अपेक्षित तारीख: {due_date}. – आमदार कार्यालय, संगमनेर',
         ],
         [
-          'TPL-RESOLVED-HI',
-          'शिकायत हल',
+          'TPL-RESOLVED-MR',
+          'तक्रार निकाली',
           'SMS',
-          'HI',
-          'प्रिय {citizen_name}, आपकी शिकायत {ticket_no} की स्थिति: {status}',
+          'MR',
+          'नमस्कार {citizen_name}, आपल्या तक्रार {ticket_no} ची स्थिती: {status}. – {mla_name}',
         ],
         [
-          'TPL-ESCALATION',
-          'SLA breached',
+          'TPL-OFFICER-EN',
+          'Officer follow-up',
           'EMAIL',
           'EN',
-          'Complaint {ticket_no} in {department} has crossed its SLA ({due_date}). Please act today.',
+          'Complaint {ticket_no} ({category}) forwarded by the MLA office is pending with {officer_name}. Please act by {due_date}.',
+        ],
+        [
+          'TPL-DARBAR-MR',
+          'जनता दरबार सूचना',
+          'WHATSAPP',
+          'MR',
+          'नमस्कार {citizen_name}, पुढील जनता दरबार {due_date} रोजी. संपर्क: {office_phone}',
         ],
       ] as const
     ).map(([code, label, channel, languageId, body]) =>

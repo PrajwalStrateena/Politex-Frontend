@@ -14,6 +14,7 @@ import {
   UserCog,
   Users,
   UsersRound,
+  Vote,
   Workflow,
   type LucideIcon,
 } from 'lucide-react'
@@ -49,16 +50,17 @@ export const mainNavigation: NavSection[] = [
         description: 'Geography, complaint categories, departments and other reference data.',
         // One entry per master — keys match src/features/masters/configs
         children: [
-          { label: 'Geography', path: '/masters/geography', icon: MapPinned },
+          { label: 'Constituency profile', path: '/masters/constituency', icon: Vote },
+          { label: 'Geography & booths', path: '/masters/geography', icon: MapPinned },
           { label: 'Complaint categories', path: '/masters/category', icon: ListTree },
           { label: 'Priorities', path: '/masters/priority', icon: Flag },
           { label: 'Complaint statuses', path: '/masters/status', icon: Workflow },
           { label: 'Channels', path: '/masters/channel', icon: Radio },
-          { label: 'Departments', path: '/masters/department', icon: Building2 },
+          { label: 'Government offices', path: '/masters/department', icon: Building2 },
           { label: 'Officers', path: '/masters/officer', icon: UserCog },
           { label: 'Users', path: '/masters/user', icon: Users },
           { label: 'Roles', path: '/masters/role', icon: ShieldCheck },
-          { label: 'Cadre members', path: '/masters/cadre', icon: UsersRound },
+          { label: 'Cadre (karyakarta)', path: '/masters/cadre', icon: UsersRound },
           { label: 'Languages', path: '/masters/language', icon: Languages },
           { label: 'Schemes', path: '/masters/scheme', icon: Landmark },
           { label: 'Holidays', path: '/masters/holiday', icon: CalendarOff },

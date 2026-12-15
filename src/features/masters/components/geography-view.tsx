@@ -187,12 +187,13 @@ export function GeographyView({ config }: { config: MasterConfig }) {
                   </div>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3 lg:grid-cols-5">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3 lg:grid-cols-6">
                   {[
                     ['Code', node.code],
                     ['LGD code', node.lgdCode],
                     ['Census code', node.censusCode],
                     ['EC code', node.ecCode],
+                    ['Voters', node.voterCount?.toLocaleString('en-IN')],
                     [
                       childLevels.length
                         ? plural(childLevels.map(levelLabel).join(' / '))
@@ -472,10 +473,12 @@ function TreeSearch({
 // ---------------------------------------------------------------------------
 
 function MoveDialog({ node, onClose }: { node: MasterRecord; onClose: () => void }) {
+  const levelId = useId()
   const selectId = useId()
-  const parentLevel = (Object.keys(GEO_LEVELS) as GeoLevel[]).find((level) =>
+  const parentLevels = (Object.keys(GEO_LEVELS) as GeoLevel[]).filter((level) =>
     GEO_LEVELS[level].children.includes(node.level as GeoLevel),
   )
+  const [parentLevel, setParentLevel] = useState(parentLevels[0])
   const options = useMasterOptions(
     'geography',
     parentLevel ? { level: parentLevel } : undefined,
@@ -500,7 +503,7 @@ function MoveDialog({ node, onClose }: { node: MasterRecord; onClose: () => void
       open
       onClose={onClose}
       title={`Move ${name}`}
-      description={`Choose the new ${levelLabel(parentLevel).toLowerCase()} for this ${levelLabel(node.level).toLowerCase()}.`}
+      description={`Choose where this ${levelLabel(node.level).toLowerCase()} belongs.`}
       size="sm"
       footer={
         <>
@@ -513,25 +516,51 @@ function MoveDialog({ node, onClose }: { node: MasterRecord; onClose: () => void
         </>
       }
     >
-      <label htmlFor={selectId} className="mb-1.5 block text-xs font-medium">
-        New {levelLabel(parentLevel).toLowerCase()}
-      </label>
-      <select
-        id={selectId}
-        value={parentId}
-        onChange={(e) => setParentId(e.target.value)}
-        disabled={options.isPending}
-        className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-      >
-        <option value="">{options.isPending ? 'Loading…' : 'Select…'}</option>
-        {options.data
-          ?.filter((o) => o.value !== node.parentId)
-          .map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-      </select>
+      <div className="flex flex-col gap-3">
+        {parentLevels.length > 1 && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={levelId} className="text-xs font-medium">
+              Move under a
+            </label>
+            <select
+              id={levelId}
+              value={parentLevel}
+              onChange={(e) => {
+                setParentLevel(e.target.value as GeoLevel)
+                setParentId('')
+              }}
+              className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            >
+              {parentLevels.map((level) => (
+                <option key={level} value={level}>
+                  {levelLabel(level)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={selectId} className="text-xs font-medium">
+            New {levelLabel(parentLevel).toLowerCase()}
+          </label>
+          <select
+            id={selectId}
+            value={parentId}
+            onChange={(e) => setParentId(e.target.value)}
+            disabled={options.isPending}
+            className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          >
+            <option value="">{options.isPending ? 'Loading…' : 'Select…'}</option>
+            {options.data
+              ?.filter((o) => o.value !== node.parentId)
+              .map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+          </select>
+        </div>
+      </div>
     </Dialog>
   )
 }
