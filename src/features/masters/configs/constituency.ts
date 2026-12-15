@@ -7,7 +7,7 @@ export const constituency = defineMaster({
   key: 'constituency',
   title: 'Constituency profile',
   description:
-    'The assembly constituency this installation serves, its MLA and the MLA office contact used in messages.',
+    'The assembly constituency this installation serves, its MLA and the MLA office contact.',
   singleton: true,
   defaultSort: 'code',
   columns: [
@@ -51,14 +51,14 @@ export const constituency = defineMaster({
       label: 'MLA name',
       type: 'text',
       required: true,
-      help: 'Used as {mla_name} in message templates.',
+      help: 'Shown in the app and on printed acknowledgements.',
     },
     {
       name: 'officePhone',
       label: 'MLA office phone',
       type: 'text',
       required: true,
-      help: 'Used as {office_phone} in message templates.',
+      help: 'Citizens call this number for follow-ups.',
     },
     { name: 'officeAddress', label: 'MLA office address', type: 'textarea', wide: true },
   ],

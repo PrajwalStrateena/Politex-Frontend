@@ -77,8 +77,9 @@ export function MasterFormDialog({
         await update.mutateAsync({ id: record.id, input: values })
         toast.success(`Saved ${String(values.code ?? record.code)}`)
       } else {
-        await create.mutateAsync(values)
-        toast.success(`Added ${String(values.code)}`)
+        // Use the saved record: some masters (complaints) get their code from the server
+        const saved = await create.mutateAsync(values)
+        toast.success(`Added ${saved.code}`)
       }
       onClose()
     } catch (error) {

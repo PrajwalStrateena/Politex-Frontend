@@ -159,7 +159,7 @@ interface RowAction {
 
 interface MasterTableProps {
   config: MasterConfig
-  /** Always-applied filters, e.g. { parentId } in Geography or { departmentId } for nested officers */
+  /** Always-applied filters, e.g. { parentId } for the children of a place in Geography */
   fixedFilters?: Record<string, string>
   /** Keep state in the URL (default). Nested tables keep it locally. */
   syncUrl?: boolean

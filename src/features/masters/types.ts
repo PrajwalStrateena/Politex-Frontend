@@ -4,6 +4,7 @@ import type { Option } from '@/api/mastersApi'
 /** How a column renders its value */
 export type CellType =
   | 'text'
+  | 'longText'
   | 'code'
   | 'localName'
   | 'status'
@@ -89,7 +90,7 @@ export interface MasterConfig {
   importMapping?: Record<string, string>
   /** Records can have a parent in the same master (category > subcategory) */
   hasHierarchy?: boolean
-  /** Expandable rows showing related records, e.g. a department's officers */
+  /** Expandable rows showing related records from another master */
   detail?: { master: string; foreignKey: string; title: string }
   /** Custom screen instead of the standard grid */
   screen?: 'geography'

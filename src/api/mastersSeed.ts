@@ -343,31 +343,6 @@ const departments: [string, LocalName, string][] = [
   ],
 ]
 
-/** [name, designation, department, jurisdiction] — sample people */
-const officers: [string, string, string, string][] = [
-  ['Anil Gaikwad', 'Tahsildar', 'DEP-TAHSIL', 'AC-217'],
-  ['Sunita Wagh', 'Naib Tahsildar', 'DEP-TAHSIL', 'AC-217'],
-  ['Rahul Kale', 'Talathi', 'DEP-TAHSIL', 'GP-ASHVI-BK'],
-  ['Pooja Thorat', 'Talathi', 'DEP-TAHSIL', 'GP-TALEGAON-DIGHE'],
-  ['Sachin Dighe', 'Talathi', 'DEP-TAHSIL', 'GP-SAKUR'],
-  ['Meena Kadam', 'Block Development Officer', 'DEP-PS', 'AC-217'],
-  ['Ganesh Shinde', 'Gram Sevak', 'DEP-PS', 'GP-JORVE'],
-  ['Kavita Pawar', 'Gram Sevak', 'DEP-PS', 'GP-SAMNAPUR'],
-  ['Vijay More', 'Gram Sevak', 'DEP-PS', 'GP-GHARGAON'],
-  ['Rekha Deshmukh', 'Chief Officer', 'DEP-NP', 'ULB-SANGAMNER'],
-  ['Prakash Jadhav', 'Executive Engineer', 'DEP-MSEDCL', 'AC-217'],
-  ['Amol Nikam', 'Junior Engineer', 'DEP-MSEDCL', 'ZPG-ASHVI-BK'],
-  ['Deepak Bhalerao', 'Junior Engineer', 'DEP-MSEDCL', 'ZPG-SAKUR'],
-  ['Swati Kulkarni', 'Deputy Engineer', 'DEP-PWD', 'AC-217'],
-  ['Mahesh Sawant', 'Deputy Engineer', 'DEP-ZP-WATER', 'AC-217'],
-  ['Dr. Neha Joshi', 'Medical Superintendent', 'DEP-HEALTH', 'AC-217'],
-  ['Santosh Varpe', 'Executive Engineer', 'DEP-IRRIGATION', 'AC-217'],
-  ['Asha Gholap', 'Taluka Agriculture Officer', 'DEP-AGRI', 'AC-217'],
-  ['Nitin Shelke', 'Supply Inspector', 'DEP-SUPPLY', 'AC-217'],
-  ['Jyoti Mhaske', 'Child Development Project Officer', 'DEP-WCD', 'AC-217'],
-  ['Ravindra Kolhe', 'Sub-Divisional Police Officer', 'DEP-POLICE', 'AC-217'],
-]
-
 const priorities: [string, LocalName, number, number][] = [
   ['CRITICAL', name('Critical', 'अतितातडीचे', 'अति आवश्यक'), 1, 24],
   ['HIGH', name('High', 'उच्च', 'उच्च'), 2, 48],
@@ -375,164 +350,141 @@ const priorities: [string, LocalName, number, number][] = [
   ['LOW', name('Low', 'कमी', 'कम'), 4, 120],
 ]
 
-type Sub = [string, LocalName, string[], string, number]
-const categories: { code: string; name: LocalName; department: string; subs: Sub[] }[] = [
-  {
-    code: 'CAT-WATER',
-    name: name('Drinking water', 'पिण्याचे पाणी', 'पेयजल'),
-    department: 'DEP-ZP-WATER',
-    subs: [
-      [
-        'TANKER',
-        name(
-          'No drinking water / tanker needed',
-          'पिण्याचे पाणी नाही / टँकरची मागणी',
-          'पेयजल नहीं / टैंकर की मांग',
-        ),
-        ['tanker', 'टँकर', 'पाणी नाही'],
-        'CRITICAL',
-        24,
-      ],
-      [
-        'LEAKAGE',
-        name('Pipeline leakage', 'जलवाहिनी गळती', 'पाइपलाइन रिसाव'),
-        ['leak', 'गळती'],
-        'MEDIUM',
-        72,
-      ],
-      [
-        'JJM',
-        name(
-          'Jal Jeevan Mission work pending',
-          'जल जीवन मिशन अंतर्गत नळ जोडणीचे काम अपूर्ण असल्याने घरोघरी पाणीपुरवठा सुरू झालेला नाही',
-          'जल जीवन मिशन का काम अधूरा',
-        ),
-        ['jal jeevan', 'नळ जोडणी'],
-        'MEDIUM',
-        120,
-      ],
-    ],
-  },
-  {
-    code: 'CAT-REVENUE',
-    name: name('Revenue & certificates', 'महसूल व दाखले', 'राजस्व व प्रमाणपत्र'),
-    department: 'DEP-TAHSIL',
-    subs: [
-      [
-        'SATBARA',
-        name('7/12 extract correction', 'सातबारा उतारा दुरुस्ती', '7/12 उतारा सुधार'),
-        ['7/12', 'सातबारा', 'satbara'],
-        'MEDIUM',
-        120,
-      ],
-      [
-        'FERFAR',
-        name('Mutation (ferfar) pending', 'फेरफार नोंद प्रलंबित', 'नामांतरण (फेरफार) लंबित'),
-        ['ferfar', 'फेरफार', 'mutation'],
-        'MEDIUM',
-        120,
-      ],
-      [
-        'CERTIFICATE',
-        name(
-          'Income / caste certificate delay',
-          'उत्पन्न / जात दाखल्यास विलंब',
-          'आय / जाति प्रमाणपत्र में देरी',
-        ),
-        ['dakhla', 'दाखला', 'certificate'],
-        'HIGH',
-        72,
-      ],
-    ],
-  },
-  {
-    code: 'CAT-ROADS',
-    name: name('Roads', 'रस्ते', 'सड़कें'),
-    department: 'DEP-PWD',
-    subs: [
-      [
-        'VILLAGE-ROAD',
-        name('Village road repair', 'गाव रस्ता दुरुस्ती', 'गांव सड़क मरम्मत'),
-        ['road', 'रस्ता', 'खड्डे'],
-        'MEDIUM',
-        120,
-      ],
-      [
-        'CULVERT',
-        name('Bridge / culvert damaged', 'पूल / मोरी नादुरुस्त', 'पुल / पुलिया क्षतिग्रस्त'),
-        ['bridge', 'मोरी', 'पूल'],
-        'HIGH',
-        72,
-      ],
-    ],
-  },
-  {
-    code: 'CAT-POWER',
-    name: name('Electricity', 'वीज', 'बिजली'),
-    department: 'DEP-MSEDCL',
-    subs: [
-      [
-        'TRANSFORMER',
-        name('Transformer (DP) failed', 'रोहित्र (डीपी) नादुरुस्त', 'ट्रांसफार्मर खराब'),
-        ['dp', 'रोहित्र', 'transformer'],
-        'CRITICAL',
-        24,
-      ],
-      [
-        'AGRI-PUMP',
-        name('Farm pump supply hours', 'शेतीपंप वीजपुरवठा वेळापत्रक', 'कृषि पंप बिजली आपूर्ति'),
-        ['krushi pump', 'शेतीपंप', 'load shedding'],
-        'HIGH',
-        48,
-      ],
-    ],
-  },
-  {
-    code: 'CAT-WELFARE',
-    name: name('Welfare schemes', 'कल्याणकारी योजना', 'कल्याणकारी योजनाएँ'),
-    department: 'DEP-SUPPLY',
-    subs: [
-      [
-        'LADKI-BAHIN',
-        name(
-          'Ladki Bahin instalment not received',
-          'लाडकी बहीण हप्ता मिळाला नाही',
-          'लाडकी बहिण किस्त नहीं मिली',
-        ),
-        ['ladki bahin', 'लाडकी बहीण'],
-        'HIGH',
-        72,
-      ],
-      [
-        'RATION',
-        name('Ration card issue', 'शिधापत्रिका समस्या', 'राशन कार्ड समस्या'),
-        ['ration', 'रेशन', 'शिधापत्रिका'],
-        'MEDIUM',
-        72,
-      ],
-    ],
-  },
-  {
-    code: 'CAT-FARM',
-    name: name('Agriculture & irrigation', 'शेती व सिंचन', 'कृषि व सिंचाई'),
-    department: 'DEP-AGRI',
-    subs: [
-      [
-        'CROP-INSURANCE',
-        name('Crop insurance claim', 'पीक विमा दावा', 'फसल बीमा दावा'),
-        ['pik vima', 'पीक विमा'],
-        'HIGH',
-        120,
-      ],
-      [
-        'CANAL',
-        name('Canal water rotation', 'कालवा पाणी आवर्तन', 'नहर पानी रोटेशन'),
-        ['canal', 'कालवा', 'आवर्तन'],
-        'HIGH',
-        48,
-      ],
-    ],
-  },
+/** Flat list of complaint categories: [code, name, default department, default priority] */
+const categories: [string, LocalName, string, string][] = [
+  [
+    'CAT-WATER',
+    name('Drinking water / tanker', 'पिण्याचे पाणी / टँकर', 'पेयजल / टैंकर'),
+    'DEP-ZP-WATER',
+    'CRITICAL',
+  ],
+  [
+    'CAT-PIPELINE',
+    name('Pipeline leakage', 'जलवाहिनी गळती', 'पाइपलाइन रिसाव'),
+    'DEP-ZP-WATER',
+    'MEDIUM',
+  ],
+  [
+    'CAT-JJM',
+    name('Jal Jeevan Mission work pending', 'जल जीवन मिशन काम अपूर्ण', 'जल जीवन मिशन काम अधूरा'),
+    'DEP-ZP-WATER',
+    'MEDIUM',
+  ],
+  [
+    'CAT-SATBARA',
+    name('7/12 extract correction', 'सातबारा उतारा दुरुस्ती', '7/12 उतारा सुधार'),
+    'DEP-TAHSIL',
+    'MEDIUM',
+  ],
+  [
+    'CAT-FERFAR',
+    name('Mutation (ferfar) pending', 'फेरफार नोंद प्रलंबित', 'नामांतरण (फेरफार) लंबित'),
+    'DEP-TAHSIL',
+    'MEDIUM',
+  ],
+  [
+    'CAT-CERTIFICATE',
+    name('Income / caste certificate', 'उत्पन्न / जात दाखला', 'आय / जाति प्रमाणपत्र'),
+    'DEP-TAHSIL',
+    'HIGH',
+  ],
+  ['CAT-ROAD', name('Village road repair', 'गाव रस्ता दुरुस्ती', 'गांव सड़क मरम्मत'), 'DEP-PWD', 'MEDIUM'],
+  [
+    'CAT-CULVERT',
+    name('Bridge / culvert damaged', 'पूल / मोरी नादुरुस्त', 'पुल / पुलिया क्षतिग्रस्त'),
+    'DEP-PWD',
+    'HIGH',
+  ],
+  [
+    'CAT-TRANSFORMER',
+    name('Transformer (DP) failed', 'रोहित्र (डीपी) नादुरुस्त', 'ट्रांसफार्मर खराब'),
+    'DEP-MSEDCL',
+    'CRITICAL',
+  ],
+  [
+    'CAT-AGRI-PUMP',
+    name('Farm pump supply hours', 'शेतीपंप वीजपुरवठा', 'कृषि पंप बिजली आपूर्ति'),
+    'DEP-MSEDCL',
+    'HIGH',
+  ],
+  [
+    'CAT-LADKI-BAHIN',
+    name('Ladki Bahin instalment', 'लाडकी बहीण हप्ता', 'लाडकी बहिण किस्त'),
+    'DEP-WCD',
+    'HIGH',
+  ],
+  ['CAT-RATION', name('Ration card', 'शिधापत्रिका', 'राशन कार्ड'), 'DEP-SUPPLY', 'MEDIUM'],
+  [
+    'CAT-CROP-INSURANCE',
+    name('Crop insurance claim', 'पीक विमा दावा', 'फसल बीमा दावा'),
+    'DEP-AGRI',
+    'HIGH',
+  ],
+  [
+    'CAT-CANAL',
+    name('Canal water rotation', 'कालवा पाणी आवर्तन', 'नहर पानी रोटेशन'),
+    'DEP-IRRIGATION',
+    'HIGH',
+  ],
+  [
+    'CAT-HEALTH',
+    name('Hospital / health service', 'रुग्णालय / आरोग्य सेवा', 'अस्पताल / स्वास्थ्य सेवा'),
+    'DEP-HEALTH',
+    'HIGH',
+  ],
+  ['CAT-OTHER', name('Other', 'इतर', 'अन्य'), 'DEP-PS', 'LOW'],
+]
+
+/** Sample complaints: [category, department, priority, complaint] */
+const complaints: [string, string, string, string][] = [
+  [
+    'CAT-WATER',
+    'DEP-ZP-WATER',
+    'CRITICAL',
+    'आश्वी खुर्द येथे गेल्या दहा दिवसांपासून पिण्याचे पाणी नाही. तातडीने टँकर सुरू करावा.',
+  ],
+  [
+    'CAT-TRANSFORMER',
+    'DEP-MSEDCL',
+    'CRITICAL',
+    'Transformer near Jorve school burnt three days ago; about 40 farm pumps are without power.',
+  ],
+  [
+    'CAT-FERFAR',
+    'DEP-TAHSIL',
+    'MEDIUM',
+    'वडिलांच्या निधनानंतर वारस नोंदीचा फेरफार सहा महिन्यांपासून प्रलंबित आहे (गट नं. 214, समनापूर).',
+  ],
+  [
+    'CAT-LADKI-BAHIN',
+    'DEP-WCD',
+    'HIGH',
+    'लाडकी बहीण योजनेचा मागील महिन्याचा हप्ता खात्यात जमा झालेला नाही.',
+  ],
+  [
+    'CAT-ROAD',
+    'DEP-PWD',
+    'MEDIUM',
+    'Road from Sakur to Hiwargaon Pavsa washed out in the rains; the school bus cannot pass.',
+  ],
+  [
+    'CAT-CANAL',
+    'DEP-IRRIGATION',
+    'HIGH',
+    'प्रवरा कालव्याचे आवर्तन निमोण परिसरातील शेतांपर्यंत पोहोचलेले नाही.',
+  ],
+  [
+    'CAT-RATION',
+    'DEP-SUPPLY',
+    'MEDIUM',
+    'नवीन शिधापत्रिकेसाठी अर्ज करून तीन महिने झाले, अद्याप कार्ड मिळाले नाही.',
+  ],
+  [
+    'CAT-CERTIFICATE',
+    'DEP-TAHSIL',
+    'HIGH',
+    'Income certificate needed for a scholarship; the application has been pending at the Setu centre for 3 weeks.',
+  ],
 ]
 
 // ---------------------------------------------------------------------------
@@ -580,46 +532,23 @@ export function createSeed(): Record<string, MasterRecord[]> {
       }),
     ),
 
-    officer: officers.map(([fullName, designation, departmentId, areaId], i) =>
-      record(`OFF-${String(i + 1).padStart(3, '0')}`, {
-        name: fullName,
-        designation,
-        departmentId,
-        areaId,
-        mobile: `98${String(22013210 + i * 7919).slice(0, 8)}`,
-        email: `${fullName.toLowerCase().replace(/[^a-z]+/g, '.')}@sangamner-demo.example.in`,
-      }),
-    ),
-
     priority: priorities.map(([code, label, level, slaHours]) =>
       record(code, { name: label, level, slaHours }),
     ),
 
-    category: categories.flatMap((parent) => [
-      record(parent.code, {
-        name: parent.name,
-        parentId: null,
-        keywords: [],
-        departmentId: parent.department,
-        priorityId: 'MEDIUM',
-        slaHours: 72,
+    category: categories.map(([code, label, departmentId, priorityId]) =>
+      record(code, { name: label, departmentId, priorityId }),
+    ),
+
+    complaint: complaints.map(([categoryId, departmentId, priorityId, description], i) => ({
+      ...record(`CMP-${String(i + 1).padStart(4, '0')}`, {
+        categoryId,
+        departmentId,
+        priorityId,
+        description,
       }),
-      ...parent.subs.map(([code, label, keywords, priorityId, slaHours]) =>
-        record(`${parent.code}-${code}`, {
-          name: label,
-          parentId: parent.code,
-          keywords,
-          departmentId:
-            code === 'LADKI-BAHIN'
-              ? 'DEP-WCD'
-              : code === 'CANAL'
-                ? 'DEP-IRRIGATION'
-                : parent.department,
-          priorityId,
-          slaHours,
-        }),
-      ),
-    ]),
+      updatedAt: `2026-12-${String(i + 3).padStart(2, '0')}T10:30:00.000Z`,
+    })),
 
     status: (
       [
@@ -639,18 +568,6 @@ export function createSeed(): Record<string, MasterRecord[]> {
         ['OUT_OF_SCOPE', name('Outside jurisdiction', 'कार्यक्षेत्राबाहेर', 'क्षेत्राधिकार से बाहर'), true],
       ] as const
     ).map(([code, label, isFinal], i) => record(code, { name: label, order: i + 1, isFinal })),
-
-    channel: (
-      [
-        ['JANATA_DARBAR', name('Janata Darbar', 'जनता दरबार', 'जनता दरबार')],
-        ['OFFICE_VISIT', name('Visit to MLA office', 'आमदार कार्यालय भेट', 'विधायक कार्यालय भेंट')],
-        ['PHONE', name('Phone call', 'दूरध्वनी', 'फ़ोन कॉल')],
-        ['WHATSAPP', name('WhatsApp', 'व्हॉट्सॲप', 'व्हाट्सऐप')],
-        ['LETTER', name('Letter / application', 'अर्ज / पत्र', 'आवेदन / पत्र')],
-        ['KARYAKARTA', name('Through a karyakarta', 'कार्यकर्त्यामार्फत', 'कार्यकर्ता के माध्यम से')],
-        ['SOCIAL', name('Social media', 'समाजमाध्यम', 'सोशल मीडिया')],
-      ] as const
-    ).map(([code, label]) => record(code, { name: label })),
 
     language: (
       [
@@ -747,129 +664,6 @@ export function createSeed(): Record<string, MasterRecord[]> {
         mobile: `90${String(11223340 + i * 4517).slice(0, 8)}`,
         joinedOn: `2025-${String((i % 12) + 1).padStart(2, '0')}-15`,
       }),
-    ),
-
-    scheme: (
-      [
-        [
-          'SCH-LADKI-BAHIN',
-          name(
-            'Mukhyamantri Majhi Ladki Bahin Yojana',
-            'मुख्यमंत्री माझी लाडकी बहीण योजना',
-            'मुख्यमंत्री माझी लाडकी बहिण योजना',
-          ),
-          'DEP-WCD',
-          '2024-07-01',
-        ],
-        [
-          'SCH-PM-KISAN',
-          name('PM Kisan Samman Nidhi', 'प्रधानमंत्री किसान सन्मान निधी', 'प्रधानमंत्री किसान सम्मान निधि'),
-          'DEP-AGRI',
-          '2019-02-24',
-        ],
-        [
-          'SCH-NAMO-SHETKARI',
-          name(
-            'Namo Shetkari Mahasanman Nidhi',
-            'नमो शेतकरी महासन्मान निधी',
-            'नमो शेतकरी महासम्मान निधि',
-          ),
-          'DEP-AGRI',
-          '2023-10-26',
-        ],
-        [
-          'SCH-SANJAY-GANDHI',
-          name(
-            'Sanjay Gandhi Niradhar Anudan Yojana',
-            'संजय गांधी निराधार अनुदान योजना',
-            'संजय गांधी निराधार अनुदान योजना',
-          ),
-          'DEP-TAHSIL',
-          '1980-01-01',
-        ],
-        [
-          'SCH-PMAY-G',
-          name(
-            'PM Awas Yojana – Gramin',
-            'प्रधानमंत्री आवास योजना – ग्रामीण',
-            'प्रधानमंत्री आवास योजना – ग्रामीण',
-          ),
-          'DEP-PS',
-          '2016-04-01',
-        ],
-        [
-          'SCH-JJM',
-          name('Jal Jeevan Mission', 'जल जीवन मिशन', 'जल जीवन मिशन'),
-          'DEP-ZP-WATER',
-          '2019-08-15',
-        ],
-        [
-          'SCH-MJPJAY',
-          name(
-            'Mahatma Jyotiba Phule Jan Arogya Yojana',
-            'महात्मा ज्योतिबा फुले जन आरोग्य योजना',
-            'महात्मा ज्योतिबा फुले जन आरोग्य योजना',
-          ),
-          'DEP-HEALTH',
-          '2012-07-02',
-        ],
-      ] as const
-    ).map(([code, label, departmentId, startDate]) =>
-      record(code, { name: label, departmentId, startDate, description: '' }),
-    ),
-
-    holiday: (
-      [
-        ['HOL-2026-XMAS', 'Christmas', '2026-12-25', 'public'],
-        ['HOL-2027-REPUBLIC', 'Republic Day', '2027-01-26', 'public'],
-        ['HOL-2027-SHIVAJI', 'Chhatrapati Shivaji Maharaj Jayanti', '2027-02-19', 'public'],
-        ['HOL-2027-AMBEDKAR', 'Dr. Babasaheb Ambedkar Jayanti', '2027-04-14', 'public'],
-        ['HOL-2027-MAHARASHTRA', 'Maharashtra Day', '2027-05-01', 'public'],
-        ['HOL-2027-INDEPENDENCE', 'Independence Day', '2027-08-15', 'public'],
-        ['HOL-2027-GANDHI', 'Gandhi Jayanti', '2027-10-02', 'public'],
-      ] as const
-    ).map(([code, label, date, type]) => record(code, { name: label, date, type })),
-
-    template: (
-      [
-        [
-          'TPL-ACK-MR',
-          'तक्रार नोंदणी',
-          'WHATSAPP',
-          'MR',
-          'नमस्कार {citizen_name}, आपली तक्रार {ticket_no} ({category}) आमदार कार्यालयात नोंदवली आहे. संपर्क: {office_phone} – {mla_name}',
-        ],
-        [
-          'TPL-FORWARDED-MR',
-          'विभागाकडे पाठवले',
-          'SMS',
-          'MR',
-          'तक्रार {ticket_no} {department} कडे पाठवली आहे. अपेक्षित तारीख: {due_date}. – आमदार कार्यालय, संगमनेर',
-        ],
-        [
-          'TPL-RESOLVED-MR',
-          'तक्रार निकाली',
-          'SMS',
-          'MR',
-          'नमस्कार {citizen_name}, आपल्या तक्रार {ticket_no} ची स्थिती: {status}. – {mla_name}',
-        ],
-        [
-          'TPL-OFFICER-EN',
-          'Officer follow-up',
-          'EMAIL',
-          'EN',
-          'Complaint {ticket_no} ({category}) forwarded by the MLA office is pending with {officer_name}. Please act by {due_date}.',
-        ],
-        [
-          'TPL-DARBAR-MR',
-          'जनता दरबार सूचना',
-          'WHATSAPP',
-          'MR',
-          'नमस्कार {citizen_name}, पुढील जनता दरबार {due_date} रोजी. संपर्क: {office_phone}',
-        ],
-      ] as const
-    ).map(([code, label, channel, languageId, body]) =>
-      record(code, { name: label, channel, languageId, body }),
     ),
   }
 }

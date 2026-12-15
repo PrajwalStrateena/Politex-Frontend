@@ -5,10 +5,8 @@ import { columns, fields, fieldSchemas, nameImport } from './shared'
 export const department = defineMaster({
   key: 'department',
   title: 'Government offices',
-  description:
-    'Government offices in the constituency that grievances are forwarded to. Expand a row to see its officers.',
+  description: 'Government offices in the constituency that complaints are forwarded to.',
   defaultSort: 'name.en',
-  detail: { master: 'officer', foreignKey: 'departmentId', title: 'Officers' },
   columns: [
     columns.name,
     columns.code,

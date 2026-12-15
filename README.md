@@ -99,13 +99,13 @@ Import from `src` using the `@/` alias, e.g. `import { cn } from '@/lib/utils'`.
 
 ## Masters
 
-The sidebar's **Masters** menu expands to one entry per master (Geography, Complaint categories, Departments, Officers, Users, Roles, Schemes, Holidays, Message templates…), each at `/masters/:key`. Each one supports search, filters, sorting, pagination, add / edit / duplicate, activate / deactivate, delete (only when nothing uses the record), CSV import with row-level errors, a CSV template and CSV export of all matching rows. List state lives in the URL, so links are shareable and Back works.
+The sidebar's **Masters** menu expands to one entry per master (Constituency profile, Geography & booths, Complaints, Priorities, Statuses, Government offices, Users, Roles, Cadre, Languages), each at `/masters/:key`. Each one supports search, filters, sorting, pagination, add / edit / duplicate, activate / deactivate, delete (only when nothing uses the record), CSV import with row-level errors, a CSV template and CSV export of all matching rows. List state lives in the URL, so links are shareable and Back works.
 
 **One constituency per installation.** The product is sold to one MLA at a time, so every master is scoped to a single assembly constituency. The demo data is for **217 – Sangamner** (Ahilyanagar district, Shirdi Lok Sabha):
 
-- **Constituency profile**: the one record that changes per customer: AC number, district, Lok Sabha seat, MLA name and office contact (used as `{mla_name}` / `{office_phone}` in message templates). Edit only.
+- **Constituency profile**: the one record that changes per customer: AC number, district, Lok Sabha seat, MLA name and office contact. Edit only.
 - **Geography & booths**: the constituency at the top, then ZP gat > PS gan > Gram Panchayat > Village for rural areas and Municipal Council > Prabhag for the town, with polling booths (EC part numbers, voters on roll) under villages and prabhags. Voter totals roll up from booths.
-- **Government offices** and **Officers** (Tahsil, Panchayat Samiti, Nagar Parishad, MSEDCL, PWD, ZP water supply, …; Talathis and Gram Sevaks with their jurisdiction), **grievance categories** an MLA office handles (drinking water, 7/12 and ferfar, roads, transformers, Ladki Bahin, crop insurance, canal water), **Cadre (karyakarta)** by ZP gat / PS gan / GP / booth, MLA-office **roles**, **channels** (Janata Darbar, office visit, karyakarta…), **statuses** and Marathi **message templates**.
+- **Complaints**: category, department, priority and the complaint text; the ticket number (CMP-0001…) is generated on save. Plus **Government offices**, **Cadre (karyakarta)** by ZP gat / PS gan / GP / booth, MLA-office **roles** and **statuses**.
 
 The seed in `src/api/mastersSeed.ts` is sample data: village names are real Sangamner-area names, but the gat / gan / GP grouping, booth list, voter counts, codes and people are illustrative. For a new customer, edit `CONSTITUENCY` at the top of that file (or the Constituency profile screen) and load the official lists (EC part list, LGD directory, office contacts) with each master's CSV import.
 

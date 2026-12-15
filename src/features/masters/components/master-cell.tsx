@@ -49,6 +49,14 @@ export function MasterCell({ column, row }: { column: MasterColumn; row: MasterR
         </span>
       )
     }
+    case 'longText':
+      return value ? (
+        <p title={String(value)} className="line-clamp-2 max-w-md min-w-48 break-words">
+          {String(value)}
+        </p>
+      ) : (
+        empty
+      )
     case 'code':
       return value ? (
         <span className="font-mono text-[11px] whitespace-nowrap">{String(value)}</span>
