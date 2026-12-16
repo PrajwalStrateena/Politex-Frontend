@@ -7,6 +7,7 @@ import {
   MapPinned,
   MessageSquareText,
   ShieldCheck,
+  Sparkles,
   Users,
   UsersRound,
   Vote,
@@ -33,7 +34,16 @@ export interface NavSection {
 export const mainNavigation: NavSection[] = [
   {
     title: 'Overview',
-    items: [{ label: 'Dashboard', path: '/', icon: LayoutDashboard }],
+    items: [
+      { label: 'Dashboard', path: '/', icon: LayoutDashboard },
+      {
+        label: 'AI Assistant',
+        path: '/assistant',
+        icon: Sparkles,
+        description:
+          'Issue analysis, narrative drafting and questions, in Marathi, Hindi or English.',
+      },
+    ],
   },
   {
     title: 'Administration',

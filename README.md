@@ -29,7 +29,8 @@ src/
   api/                 apiClient.ts + one xxxApi.ts per domain (types, service, React Query hooks)
     mastersApi.ts      Masters types, service (REST or mock), cache keys, hooks
     mastersMock.ts     in-memory mock of the Masters REST API
-    mastersSeed.ts     mock seed data (Maharashtra geography, categories, departments…)
+    mastersSeed.ts     mock seed data for one constituency (217 Sangamner)
+    chatApi.ts         AI assistant: config hook + streaming call to Politex-Backend
   app/                 providers + router setup
   assets/              static images, fonts, icons imported by code
   components/          REUSABLE building blocks — no business data inside
@@ -49,7 +50,7 @@ src/
       types.ts         MasterConfig, columns and field types, defineMaster()
   hooks/               shared hooks (useNow, useElementWidth)
   lib/                 query client, env, formatting, utils
-  pages/               route pages that compose features (dashboard, masters)
+  pages/               route pages that compose features (dashboard, assistant, masters)
   store/               zustand stores (theme-store: light/dark, ui-store: sidebar)
   styles/              index.css — centralized Tailwind theme: light + dark tokens
   test/                test setup
@@ -130,4 +131,18 @@ export const wardCommittee = defineMaster({
 })
 ```
 
-Field types: `text`, `number`, `date`, `textarea`, `switch`, `tags`, `select`, `multi-select`, `async-select` (options from another master), `cascading-select`, `language-pair` (English + हिन्दी + मराठी) and `template` (message with placeholder chips). Add `readOnly: true` for system-managed lists, `hasHierarchy: true` for parent/child records and `detail` for an expandable related grid (as Departments do with Officers). The mock needs a seed table with the same key in `mastersSeed.ts`.
+Field types: `text`, `number`, `date`, `textarea`, `switch`, `tags`, `select`, `multi-select`, `async-select` (options from another master), `cascading-select`, `language-pair` (English + हिन्दी + मराठी) and `template` (message with placeholder chips). Add `readOnly: true` for system-managed lists, `hasHierarchy: true` for parent/child records and `detail` for an expandable grid of related records from another master. The mock needs a seed table with the same key in `mastersSeed.ts`.
+
+## AI Assistant
+
+`/assistant` is a chat for the MLA office with three modes: **Assistant** (schemes, procedures, the constituency), **Issue analysis** (stakeholders, sentiment, risks, recommended actions) and **Narrative & messaging** (speeches, posts, press notes, WhatsApp messages). It replies in Marathi, Hindi or English, streams the answer as it's written, and highlights `[verify: …]` placeholders for facts to check before publishing.
+
+It needs the backend in `../Politex-Backend` (FastAPI). Start it on port 8080, which is where the dev server proxies `/api`:
+
+```bash
+cd ../Politex-Backend
+.venv\Scripts\activate
+uvicorn app.main:app --reload --port 8080
+```
+
+Model choice, API keys and the built-in ground rules are described in `Politex-Backend/README.md`. The conversation is kept for the browser session (`src/store/chat-store.ts`).

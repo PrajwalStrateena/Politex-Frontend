@@ -11,8 +11,19 @@ const MastersPage = lazy(() =>
   import('@/pages/masters-page').then((m) => ({ default: m.MastersPage })),
 )
 
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const ChatPage = lazy(() => import('@/pages/chat-page').then((m) => ({ default: m.ChatPage })))
+
+const loading = <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+
+const chatPage = (
+  <Suspense fallback={loading}>
+    <ChatPage />
+  </Suspense>
+)
+
 const mastersPage = (
-  <Suspense fallback={<p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>}>
+  <Suspense fallback={loading}>
     <MastersPage />
   </Suspense>
 )
@@ -24,6 +35,7 @@ export const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { index: true, element: <DashboardPage /> },
+      { path: 'assistant', element: chatPage },
       { path: 'masters', element: mastersPage },
       { path: 'masters/:key', element: mastersPage },
       { path: '*', element: <NotFoundPage /> },
