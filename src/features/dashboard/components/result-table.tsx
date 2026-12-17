@@ -1,8 +1,7 @@
-import { Trophy } from 'lucide-react'
 import { useElection } from '@/api/constituencyApi'
-import { number, percent } from '@/lib/format'
+import { formatDate, number, percent } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { PartyTag, partyColor } from './party'
+import { PartyAvatar, PartyTag, partyColor } from './party'
 import { QueryState } from './query-state'
 
 /** One election: who won and by how much, the head-to-head, then every itemised candidate. */
@@ -21,12 +20,7 @@ export function ResultTable({ electionId }: { electionId: number | undefined }) 
               <div className="flex flex-col gap-3 border-b p-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span
-                      className="flex size-10 items-center justify-center rounded-xl text-on-accent"
-                      style={{ background: partyColor(winner.party) }}
-                    >
-                      <Trophy className="size-5" aria-hidden />
-                    </span>
+                    <PartyAvatar name={winner.name} party={winner.party} size={40} />
                     <div>
                       <p className="text-xs text-muted-foreground">Winner</p>
                       <p className="text-lg leading-tight font-semibold">
@@ -67,7 +61,9 @@ export function ResultTable({ electionId }: { electionId: number | undefined }) 
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="font-semibold tabular-nums">{percent(runnerUp.share)}</span>
-                      <span className="text-muted-foreground">{runnerUp.name}</span>
+                      <span className="truncate text-muted-foreground" title={runnerUp.name}>
+                        {runnerUp.name}
+                      </span>
                       <PartyTag code={runnerUp.party} name={runnerUp.partyName} />
                     </span>
                   </div>
@@ -92,7 +88,10 @@ export function ResultTable({ electionId }: { electionId: number | undefined }) 
                 >
                   <span className="text-xs text-muted-foreground tabular-nums">{c.position}</span>
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className={cn('truncate text-sm', c.isWinner && 'font-semibold')}>
+                    <span
+                      className={cn('truncate text-sm', c.isWinner && 'font-semibold')}
+                      title={c.name}
+                    >
                       {c.name}
                     </span>
                     <PartyTag code={c.party} name={c.partyName} />
@@ -128,6 +127,7 @@ export function ResultTable({ electionId }: { electionId: number | undefined }) 
                     <a href={e.source.url} target="_blank" rel="noreferrer" className="underline">
                       {e.source.publisher}
                     </a>
+                    , last updated {formatDate(e.source.retrievedOn)}
                   </>
                 )}
               </p>

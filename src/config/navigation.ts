@@ -2,6 +2,7 @@ import {
   Building2,
   Database,
   Flag,
+  History,
   Languages,
   LayoutDashboard,
   MapPinned,
@@ -15,9 +16,13 @@ import {
   Workflow,
   type LucideIcon,
 } from 'lucide-react'
+import { env } from '@/lib/env'
+import type { MessageKey } from '@/lib/i18n/en'
 
 export interface NavItem {
+  /** English label; `labelKey` gives the translated one */
   label: string
+  labelKey?: MessageKey
   path: string
   icon: LucideIcon
   /** Small count shown next to the label, e.g. unread items */
@@ -29,34 +34,51 @@ export interface NavItem {
 
 export interface NavSection {
   title: string
+  titleKey?: MessageKey
   items: NavItem[]
 }
 
 export const mainNavigation: NavSection[] = [
   {
     title: 'Overview',
+    titleKey: 'nav.overview',
     items: [
-      { label: 'Dashboard', path: '/', icon: LayoutDashboard },
+      { label: 'Dashboard', labelKey: 'nav.dashboard', path: '/', icon: LayoutDashboard },
       {
         label: 'Grievances',
+        labelKey: 'nav.grievances',
         path: '/grievances',
         icon: MessageSquareText,
         description: 'Citizen complaints by ward: register, forward, follow up and close.',
       },
       {
-        label: 'AI Assistant',
-        path: '/assistant',
-        icon: Sparkles,
-        description:
-          'Issue analysis, narrative drafting and questions, in Marathi, Hindi or English.',
+        label: 'Election history',
+        labelKey: 'nav.electionHistory',
+        path: '/election-history',
+        icon: History,
+        description: 'Sangamner assembly and Shirdi Lok Sabha results since 1957.',
       },
+      ...(env.VITE_ENABLE_ASSISTANT
+        ? [
+            {
+              label: 'AI Assistant',
+              labelKey: 'nav.assistant' as const,
+              path: '/assistant',
+              icon: Sparkles,
+              description:
+                'Issue analysis, narrative drafting and questions, in Marathi, Hindi or English.',
+            },
+          ]
+        : []),
     ],
   },
   {
     title: 'Administration',
+    titleKey: 'nav.administration',
     items: [
       {
         label: 'Masters',
+        labelKey: 'nav.masters',
         path: '/masters',
         icon: Database,
         description: 'Geography, complaint categories, departments and other reference data.',

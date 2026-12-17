@@ -24,7 +24,10 @@ export function LokSabhaPanel() {
               {[...latest.winners, ...(latest.runnerUp ? [latest.runnerUp] : [])].map((c) => (
                 <div key={c.position} className="flex flex-col gap-1">
                   <p className="flex items-center justify-between gap-3 text-xs">
-                    <span className={cn('min-w-0 truncate', c.isWinner && 'font-semibold')}>
+                    <span
+                      className={cn('min-w-0 truncate', c.isWinner && 'font-semibold')}
+                      title={c.name}
+                    >
                       {c.name}
                     </span>
                     <span className="shrink-0 tabular-nums">

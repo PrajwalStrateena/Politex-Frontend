@@ -1,5 +1,5 @@
 import type { ConstituencyProfile } from '@/api/constituencyApi'
-import { number } from '@/lib/format'
+import { formatDate, number } from '@/lib/format'
 
 /** Census and electoral figures, each with the area and year it describes. */
 export function ProfileFacts({ profile }: { profile: ConstituencyProfile }) {
@@ -29,7 +29,8 @@ export function ProfileFacts({ profile }: { profile: ConstituencyProfile }) {
                 {i > 0 && ', '}
                 <a href={s.url} target="_blank" rel="noreferrer" className="underline">
                   {s.title}
-                </a>
+                </a>{' '}
+                (last updated {formatDate(s.retrievedOn)})
               </span>
             )
           )

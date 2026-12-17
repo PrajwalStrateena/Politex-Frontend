@@ -49,6 +49,7 @@ export function MlaTimeline() {
                     <span className="flex items-center gap-2">
                       <span
                         className={current ? 'truncate text-sm font-semibold' : 'truncate text-sm'}
+                        title={t.name}
                       >
                         {t.name}
                       </span>

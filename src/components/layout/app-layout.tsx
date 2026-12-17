@@ -1,9 +1,11 @@
+import { useMemo } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { Header } from '@/components/layout/header'
 import { HeaderActions } from '@/components/layout/header-actions'
 import { Sidebar } from '@/components/layout/sidebar'
-import { findNavItem, mainNavigation } from '@/config/navigation'
+import { findNavItem, mainNavigation, type NavItem } from '@/config/navigation'
 import { env } from '@/lib/env'
+import { useT } from '@/lib/i18n'
 import { useUiStore } from '@/store/ui-store'
 
 function LogoMark() {
@@ -20,6 +22,32 @@ const desktopQuery = '(min-width: 1024px)'
 export function AppLayout() {
   const { pathname } = useLocation()
   const active = findNavItem(pathname)
+  const t = useT()
+  // Menu labels in the user's language (English when a label has no key)
+  const label = (item: NavItem) => (item.labelKey ? t(item.labelKey) : item.label)
+  const sections = useMemo(() => {
+    const tr = (item: NavItem): NavItem => ({
+      ...item,
+      label: item.labelKey ? t(item.labelKey) : item.label,
+      children: item.children?.map(tr),
+    })
+    return mainNavigation.map((s) => ({
+      ...s,
+      title: s.titleKey ? t(s.titleKey) : s.title,
+      items: s.items.map(tr),
+    }))
+  }, [t])
+  // Breadcrumb: a section title or, for sub-menu pages, the parent's label
+  const sectionLabels = useMemo(
+    () =>
+      new Map(
+        mainNavigation.flatMap((s, i) => [
+          [s.title, sections[i]!.title] as const,
+          ...s.items.map((item, j) => [item.label, sections[i]!.items[j]!.label] as const),
+        ]),
+      ),
+    [sections],
+  )
   const { sidebarCollapsed, mobileSidebarOpen, toggleSidebarCollapsed, setMobileSidebarOpen } =
     useUiStore()
 
@@ -32,7 +60,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-dvh">
       <Sidebar
-        sections={mainNavigation}
+        sections={sections}
         collapsed={sidebarCollapsed}
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
@@ -51,8 +79,8 @@ export function AppLayout() {
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header
-          title={active?.item.label ?? 'Not found'}
-          section={active?.section}
+          title={active ? label(active.item) : 'Not found'}
+          section={active?.section && (sectionLabels.get(active.section) ?? active.section)}
           onMenuClick={onMenuClick}
           actions={<HeaderActions />}
         />

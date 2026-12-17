@@ -1,8 +1,10 @@
-import { KeyRound, LogOut, MapPin, ShieldCheck } from 'lucide-react'
+import { Check, KeyRound, Languages, LogOut, MapPin, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuthMutations, useMe } from '@/api/authApi'
 import { Dialog } from '@/components/ui/dialog'
+import { LANGUAGES, useLanguage, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { ChangePasswordForm } from './change-password-form'
 
 const initials = (name: string) =>
@@ -21,6 +23,13 @@ export function AccountMenu() {
   const [open, setOpen] = useState(false)
   const [changing, setChanging] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const { language, setLanguage } = useLanguage()
+  const t = useT()
+
+  // Screen readers and fonts follow the chosen language
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
 
   useEffect(() => {
     if (!open) return
@@ -84,6 +93,27 @@ export function AccountMenu() {
               </p>
             )}
           </div>
+          <fieldset className="border-b p-1.5">
+            <legend className="flex items-center gap-2 px-3 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <Languages className="size-3.5" aria-hidden /> {t('language.label')}
+            </legend>
+            {LANGUAGES.map((l) => (
+              <button
+                key={l}
+                type="button"
+                role="menuitemradio"
+                aria-checked={language === l}
+                onClick={() => setLanguage(l)}
+                className={cn(
+                  'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-sm hover:bg-muted',
+                  language === l && 'font-semibold',
+                )}
+              >
+                <span lang={l}>{t(`language.${l}`)}</span>
+                {language === l && <Check className="size-4 text-good" aria-hidden />}
+              </button>
+            ))}
+          </fieldset>
           <div className="flex flex-col p-1.5">
             <button
               type="button"
