@@ -112,6 +112,8 @@ export function GrievancesPage() {
     overdue: overdue || undefined,
     from: get('from') || undefined,
     to: get('to') || undefined,
+    resolvedFrom: get('resolvedFrom') || undefined,
+    resolvedTo: get('resolvedTo') || undefined,
     filters: {
       status: ['open', 'closed', 'all'].includes(status) ? '' : status,
       ward: get('ward'),
@@ -205,6 +207,13 @@ export function GrievancesPage() {
       key: 'dates',
       text: `Received ${get('from') || '…'} to ${get('to') || '…'}`,
       clear: { from: null, to: null },
+    })
+  // Resolved or Closed, by when it was resolved (opened from the dashboard's "Resolved this week")
+  if (get('resolvedFrom') || get('resolvedTo'))
+    chips.push({
+      key: 'resolved',
+      text: `Resolved ${get('resolvedFrom') || '…'} to ${get('resolvedTo') || '…'}`,
+      clear: { resolvedFrom: null, resolvedTo: null },
     })
   if (!tab) {
     const st = meta.data?.statuses.find((x) => x.code === status)

@@ -1,22 +1,33 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
-import { electionData } from '@/test/fixtures'
+import { describe, expect, it, vi } from 'vitest'
+import { dashboardKeys, dashboardService } from '@/api/dashboardApi'
+import { dashboardData, electionData, summary } from '@/test/fixtures'
 import { makeUser, renderPage } from '@/test/render'
 import { DashboardPage } from './dashboard-page'
 
+const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+
 describe('DashboardPage', () => {
-  it('leads with the dashboard heading, not election history', () => {
-    renderPage(<DashboardPage />, { data: electionData })
+  it('leads with complaints: numbers, then what needs action, then alerts', () => {
+    renderPage(<DashboardPage />, { data: dashboardData })
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
-    // Election panels moved to /election-history
-    expect(screen.queryByText(/MLAs since 1957/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/Assembly elections since 1957/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/Lok Sabha/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/Registered electors/i)).not.toBeInTheDocument()
+    const order = [
+      screen.getByRole('region', { name: 'Complaint numbers' }),
+      screen.getByRole('region', { name: 'Needs action today' }),
+      screen.getByRole('region', { name: 'Alerts' }),
+    ]
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
+    expect(headings()).toEqual(['Needs action today', 'Alerts'])
   })
 
-  it('shows the sitting MLA in one line with the margin in Indian format', () => {
-    renderPage(<DashboardPage />, { data: electionData })
+  it('keeps election history off the dashboard except the MLA line', () => {
+    renderPage(<DashboardPage />, { data: dashboardData })
+    expect(screen.queryByText(/MLAs since 1957/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Registered electors/i)).not.toBeInTheDocument()
     expect(
       screen.getByText('Sitting MLA: Amol Khatal-Patil (Shiv Sena), won 2024 by 10,560 votes.'),
     ).toBeInTheDocument()
@@ -26,16 +37,61 @@ describe('DashboardPage', () => {
     )
   })
 
-  it('names the whole constituency by default', () => {
-    renderPage(<DashboardPage />, { data: electionData })
-    expect(screen.getByText(/across Sangamner/)).toBeInTheDocument()
+  it('puts the work list first for operators', () => {
+    renderPage(<DashboardPage />, {
+      data: dashboardData,
+      user: makeUser({ role: 'OPERATOR', permissions: ['grievances.view', 'grievances.assign'] }),
+    })
+    const needs = screen.getByRole('region', { name: 'Needs action today' })
+    const numbers = screen.getByRole('region', { name: 'Complaint numbers' })
+    expect(needs.compareDocumentPosition(numbers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('names the area of a field coordinator', () => {
+  it('shows the empty state with both actions when there are no complaints', () => {
     renderPage(<DashboardPage />, {
-      data: electionData,
-      user: makeUser({ role: 'FIELD', geoScope: 'VIL-ASHVI-KD', geoScopeName: 'Ashvi Kd' }),
+      data: [
+        ...dashboardData,
+        [dashboardKeys.summary, { ...summary, totalComplaints: 0, openComplaints: 0 }],
+      ],
+    })
+    expect(screen.getByRole('heading', { name: 'No complaints yet' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /add first complaint/i })).toHaveAttribute(
+      'href',
+      '/grievances?new=1',
+    )
+    expect(screen.getByRole('link', { name: /import register/i })).toHaveAttribute(
+      'href',
+      '/grievances/import',
+    )
+    expect(screen.queryByRole('region', { name: 'Needs action today' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the other blocks when one block fails', async () => {
+    vi.spyOn(dashboardService, 'needsAction').mockRejectedValue(new Error('Timed out'))
+    const data = dashboardData.filter(([key]) => key !== dashboardKeys.needsAction)
+    renderPage(<DashboardPage />, { data })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Timed out')
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Open: 17$/ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Alerts' })).toBeInTheDocument()
+  })
+
+  it('names a field coordinator’s area and shows no contact details', () => {
+    const { container } = renderPage(<DashboardPage />, {
+      data: [...dashboardData, [dashboardKeys.summary, { ...summary, areaName: 'Ashvi Kd' }]],
+      user: makeUser({
+        role: 'FIELD',
+        permissions: ['grievances.view', 'cadre.manage'],
+        geoScope: 'VIL-ASHVI-KD',
+        geoScopeName: 'Ashvi Kd',
+      }),
     })
     expect(screen.getByText(/across Ashvi Kd/)).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/\d{10}|\*{4,}\d{4}|citizen/i)
+  })
+
+  it('shows when the data was last updated', () => {
+    renderPage(<DashboardPage />, { data: electionData.concat(dashboardData) })
+    expect(screen.getByText(/^Updated \d{2}:\d{2}$/)).toBeInTheDocument()
   })
 })

@@ -37,6 +37,11 @@ const ElectionHistoryPage = lazy(() =>
   import('@/pages/election-history-page').then((m) => ({ default: m.ElectionHistoryPage })),
 )
 
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const AlertsPage = lazy(() =>
+  import('@/pages/alerts-page').then((m) => ({ default: m.AlertsPage })),
+)
+
 const loading = <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
 
 const chatPage = (
@@ -69,6 +74,12 @@ const electionHistoryPage = (
   </Suspense>
 )
 
+const alertsPage = (
+  <Suspense fallback={loading}>
+    <AlertsPage />
+  </Suspense>
+)
+
 const mastersPage = (
   <Suspense fallback={loading}>
     <MastersPage />
@@ -91,6 +102,7 @@ export const router = createBrowserRouter([
       { path: 'grievances', element: grievancesPage },
       { path: 'grievances/import', element: importPage },
       { path: 'grievances/:ticket', element: complaintPage },
+      { path: 'alerts', element: alertsPage },
       { path: 'election-history', element: electionHistoryPage },
       // Off until a local or paid model is chosen for real citizen data (VITE_ENABLE_ASSISTANT)
       ...(env.VITE_ENABLE_ASSISTANT ? [{ path: 'assistant', element: chatPage }] : []),

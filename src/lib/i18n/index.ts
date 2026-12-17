@@ -18,7 +18,8 @@ export function translate(
   key: MessageKey,
   vars?: Record<string, string | number>,
 ): string {
-  const text = dictionaries[language][key] ?? en[key]
+  // Unknown keys (e.g. a new priority code) show the key rather than breaking the page
+  const text: string = dictionaries[language][key] ?? en[key] ?? key
   return vars ? text.replace(/\{(\w+)\}/g, (m, name: string) => String(vars[name] ?? m)) : text
 }
 

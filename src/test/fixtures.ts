@@ -1,3 +1,5 @@
+import { alertKeys, type Alert } from '@/api/alertsApi'
+import type { Paginated } from '@/api/apiClient'
 import {
   constituencyKeys,
   type ConstituencyProfile,
@@ -6,6 +8,12 @@ import {
   type Representative,
   type Segment,
 } from '@/api/constituencyApi'
+import {
+  dashboardKeys,
+  type DashboardSummary,
+  type NeedsAction,
+  type NeedsActionItem,
+} from '@/api/dashboardApi'
 
 // Real Sangamner figures (from Politex-Backend, sources retrieved 16 Dec 2026), trimmed for tests
 
@@ -189,4 +197,111 @@ export const electionData: [readonly unknown[], unknown][] = [
   [constituencyKeys.election(1), assembly2024],
   [constituencyKeys.representatives('MLA'), mlas],
   [constituencyKeys.segments, segments],
+]
+
+// ---------------------------------------------------------------------------
+// Dashboard
+// ---------------------------------------------------------------------------
+
+export const summary: DashboardSummary = {
+  totalComplaints: 42,
+  openComplaints: 17,
+  overdueComplaints: 4,
+  newToday: 3,
+  resolvedThisWeek: 6,
+  resolvedComplaints: 25,
+  receivedLast7Days: 11,
+  unseenAlerts: 2,
+  openAlerts: 5,
+  today: '2026-12-17',
+  weekStart: '2026-12-14',
+  areaName: null,
+}
+
+const hoursFromNow = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString()
+
+export const needsItem = (over: Partial<NeedsActionItem>): NeedsActionItem => ({
+  ticketNo: 'CMP-0001',
+  placeName: 'Ashvi Kd',
+  placeNameMr: 'आश्वी खुर्द',
+  wardName: 'Ashvi Kd',
+  category: 'CAT-WATER',
+  categoryName: 'Drinking water / tanker',
+  categoryNameMr: 'पिण्याचे पाणी / टँकर',
+  priority: 'CRITICAL',
+  priorityName: 'Critical',
+  priorityLevel: 1,
+  dueAt: hoursFromNow(5),
+  isOverdue: false,
+  status: 'NEW',
+  statusName: 'New',
+  assignedTo: null,
+  ...over,
+})
+
+export const needsAction: NeedsAction = {
+  total: 7,
+  items: [
+    needsItem({
+      ticketNo: 'CMP-0010',
+      dueAt: hoursFromNow(20),
+      priority: 'HIGH',
+      priorityName: 'High',
+    }),
+    needsItem({ ticketNo: 'CMP-0003', dueAt: hoursFromNow(-50), isOverdue: true }),
+    needsItem({ ticketNo: 'CMP-0011', dueAt: hoursFromNow(2), assignedTo: 'Ravi Shinde' }),
+    needsItem({ ticketNo: 'CMP-0004', dueAt: hoursFromNow(-5), isOverdue: true }),
+    needsItem({ ticketNo: 'CMP-0012', dueAt: hoursFromNow(30) }),
+    needsItem({ ticketNo: 'CMP-0013', dueAt: hoursFromNow(40) }),
+    needsItem({ ticketNo: 'CMP-0014', dueAt: hoursFromNow(45) }),
+  ],
+}
+
+export const alert = (over: Partial<Alert>): Alert => ({
+  id: 1,
+  rule: 'SLA_BREACH',
+  ruleName: 'Open complaint past its SLA due date',
+  severity: 'warning',
+  title: 'SLA breach: CMP-0003 – Drinking water / tanker',
+  detail: 'Due 15 Dec, still open',
+  raisedAt: hoursFromNow(-2),
+  metricValue: null,
+  baselineValue: null,
+  ticketNo: 'CMP-0003',
+  geo: 'VIL-ASHVI-KD',
+  placeName: 'Ashvi Kd',
+  placeNameMr: null,
+  category: 'CAT-WATER',
+  categoryName: 'Drinking water / tanker',
+  seenAt: null,
+  seenBy: null,
+  seenByName: null,
+  resolvedAt: null,
+  status: 'unseen',
+  ...over,
+})
+
+export const alertsPanel: Paginated<Alert> = {
+  items: [
+    alert({}),
+    alert({
+      id: 2,
+      rule: 'RISING_WARD_7D',
+      severity: 'critical',
+      title: 'Rising complaints: Drinking water / tanker – Jorvee',
+      ticketNo: null,
+      geo: 'VIL-JORVEE',
+    }),
+  ],
+  page: 0,
+  pageSize: 3,
+  total: 2,
+}
+
+/** Cache entries for a dashboard with data */
+export const dashboardData: [readonly unknown[], unknown][] = [
+  ...electionData,
+  [dashboardKeys.summary, summary],
+  [dashboardKeys.needsAction, needsAction],
+  [alertKeys.list({ status: 'unseen', pageSize: 3 }), alertsPanel],
 ]

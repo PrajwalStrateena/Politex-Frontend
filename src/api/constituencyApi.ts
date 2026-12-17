@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from './apiClient'
+import { dashboardKeys, dashboardService } from './dashboardApi'
 import type { LocalName } from './mastersApi'
 
 // ---------------------------------------------------------------------------
@@ -104,31 +105,6 @@ export interface Segment {
   partyName: string | null
 }
 
-export interface DashboardSummary {
-  openComplaints: number
-  resolvedComplaints: number
-  overdueComplaints: number
-  receivedLast7Days: number
-  openAlerts: number
-  criticalAlerts: number
-  wards: {
-    code: string
-    name: string
-    nameMr: string | null
-    openComplaints: number
-    overdueComplaints: number
-    last7Days: number
-    openAlerts: number
-  }[]
-  categories: {
-    code: string
-    name: string
-    nameMr: string | null
-    openComplaints: number
-    totalComplaints: number
-  }[]
-}
-
 // ---------------------------------------------------------------------------
 // Service, cache keys, hooks
 // ---------------------------------------------------------------------------
@@ -140,7 +116,6 @@ export const constituencyService = {
   representatives: (office?: 'MLA' | 'MP') =>
     apiClient.get<Representative[]>('/representatives', { office }),
   segments: () => apiClient.get<Segment[]>('/lok-sabha/segments'),
-  dashboardSummary: () => apiClient.get<DashboardSummary>('/dashboard/summary'),
 }
 
 export const constituencyKeys = {
@@ -150,7 +125,6 @@ export const constituencyKeys = {
   representatives: (office?: string) =>
     ['constituency', 'representatives', office ?? 'all'] as const,
   segments: ['constituency', 'segments'] as const,
-  dashboardSummary: ['dashboard', 'summary'] as const,
 }
 
 // Election data changes once every few years; keep it for the session
@@ -188,9 +162,10 @@ export const useLokSabhaSegments = () =>
     ...STATIC,
   })
 
+/** Complaint counts (the Grievances tabs use them). The dashboard has its own live hooks. */
 export const useDashboardSummary = () =>
   useQuery({
-    queryKey: constituencyKeys.dashboardSummary,
-    queryFn: constituencyService.dashboardSummary,
+    queryKey: dashboardKeys.summary,
+    queryFn: dashboardService.summary,
     refetchInterval: 60_000,
   })

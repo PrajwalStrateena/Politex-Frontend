@@ -151,6 +151,9 @@ export interface ComplaintListParams {
   /** YYYY-MM-DD */
   from?: string
   to?: string
+  /** YYYY-MM-DD: only Resolved or Closed complaints resolved in this range */
+  resolvedFrom?: string
+  resolvedTo?: string
 }
 
 // ---------------------------------------------------------------------------

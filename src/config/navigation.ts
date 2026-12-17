@@ -1,4 +1,5 @@
 import {
+  BellRing,
   Building2,
   Database,
   Flag,
@@ -50,6 +51,13 @@ export const mainNavigation: NavSection[] = [
         path: '/grievances',
         icon: MessageSquareText,
         description: 'Citizen complaints by ward: register, forward, follow up and close.',
+      },
+      {
+        label: 'Alerts',
+        labelKey: 'nav.alerts',
+        path: '/alerts',
+        icon: BellRing,
+        description: 'Rising complaint counts, overdue and stale complaints, raised every hour.',
       },
       {
         label: 'Election history',
