@@ -92,6 +92,27 @@
 }
 
 @layer base {
+  /*
+   * Party colours — election data only, always shown next to the party code.
+   * Plain variables (not @theme) because components read them with var() in
+   * inline styles, and Tailwind drops @theme tokens no utility class uses.
+   */
+  :root {
+    --color-party-shs: #f26b1d;
+    --color-party-ss: #f58220;
+    --color-party-ssubt: #d9480f;
+    --color-party-bjp: #ff9933;
+    --color-party-inc: #1d78c1;
+    --color-party-ncp: #138a8a;
+    --color-party-vba: #3b4cc0;
+    --color-party-bsp: #1f3c88;
+    --color-party-mns: #8a5a2b;
+    --color-party-left: #c62828;
+    --color-party-ind: #8b8f99;
+    --color-party-nota: #b4b4bc;
+    --color-party-other: #9a8f7a;
+  }
+
   .dark {
     color-scheme: dark;
 
@@ -130,6 +151,11 @@
     --color-diverge-neg: #e66767;
     --color-up: #0ca30c;
     --color-down: #e66767;
+    --color-party-inc: #3d95e0;
+    --color-party-vba: #6a7be0;
+    --color-party-bsp: #4f6fd0;
+    --color-party-ind: #9ca0aa;
+    --color-party-nota: #6e6e78;
     --color-grid: oklch(0.26 0.004 286);
     --color-axis: oklch(0.35 0.005 286);
   }

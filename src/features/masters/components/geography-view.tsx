@@ -151,7 +151,7 @@ export function GeographyView({ config }: { config: MasterConfig }) {
                       </p>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className={cn('flex flex-wrap gap-2', config.readOnly && 'hidden')}>
                     <Button
                       variant="outline"
                       size="sm"

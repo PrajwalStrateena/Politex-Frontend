@@ -24,7 +24,7 @@ interface MasterFormDialogProps {
   onClose: () => void
 }
 
-const inputClass =
+export const inputClass =
   'h-9 w-full rounded-md border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-60 read-only:bg-muted/60 aria-invalid:border-critical'
 
 /** Turn a record into form values: strings for inputs, arrays for checkboxes. */
@@ -77,7 +77,6 @@ export function MasterFormDialog({
         await update.mutateAsync({ id: record.id, input: values })
         toast.success(`Saved ${String(values.code ?? record.code)}`)
       } else {
-        // Use the saved record: some masters (complaints) get their code from the server
         const saved = await create.mutateAsync(values)
         toast.success(`Added ${saved.code}`)
       }
@@ -160,7 +159,16 @@ interface FieldShellProps {
   children: ReactNode
 }
 
-function FieldShell({ id, label, required, help, error, wide, group, children }: FieldShellProps) {
+export function FieldShell({
+  id,
+  label,
+  required,
+  help,
+  error,
+  wide,
+  group,
+  children,
+}: FieldShellProps) {
   const caption = (
     <>
       {label}
@@ -493,7 +501,7 @@ interface AsyncSelectProps {
 }
 
 /** Select whose options come from another master */
-function AsyncSelect({
+export function AsyncSelect({
   form,
   name,
   source,

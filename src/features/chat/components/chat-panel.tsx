@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import {
   Bot,
   Check,
@@ -92,6 +93,11 @@ export function ChatPanel() {
         },
       )
       updateTurn(replyId, { source: [result.provider, result.model].filter(Boolean).join(' · ') })
+      if (result.redacted.length > 0) {
+        toast.info(`Removed ${result.redacted.join(', ')} before sending to the AI`, {
+          description: 'Citizen details never leave the office.',
+        })
+      }
     } catch (error) {
       if (controller.signal.aborted) {
         updateTurn(replyId, { content: answer || '_Stopped._', source: 'Stopped' })

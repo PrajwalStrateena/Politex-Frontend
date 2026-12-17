@@ -1,6 +1,6 @@
 import type { MasterConfig } from '../types'
 import { cadre } from './cadre'
-import { complaint } from './complaint'
+import { category } from './category'
 import { constituency } from './constituency'
 import { department } from './department'
 import { geography } from './geography'
@@ -14,7 +14,7 @@ import { user } from './user'
 export const masters: MasterConfig[] = [
   constituency,
   geography,
-  complaint,
+  category,
   priority,
   status,
   department,

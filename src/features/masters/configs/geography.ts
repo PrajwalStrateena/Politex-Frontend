@@ -10,7 +10,7 @@ export const geography = defineMaster({
   key: 'geography',
   title: 'Geography',
   description:
-    'The constituency: ZP gat > PS gan > Gram Panchayat > Village, and Municipal Council > Prabhag, with polling booths under each village and prabhag.',
+    'The constituency: Sangamner tehsil and part of Rahata tehsil with their villages, and Sangamner Municipal Council. Gram Panchayats, ZP gats, prabhags and polling booths are added when the official lists are loaded.',
   screen: 'geography',
   defaultSort: 'name.en',
   columns: [

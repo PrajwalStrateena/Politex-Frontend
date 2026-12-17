@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
+import { RequireAuth } from '@/features/auth'
+import { LoginPage } from '@/pages/login-page'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { ErrorPage } from '@/pages/error-page'
 import { NotFoundPage } from '@/pages/not-found-page'
@@ -14,11 +16,44 @@ const MastersPage = lazy(() =>
 // oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
 const ChatPage = lazy(() => import('@/pages/chat-page').then((m) => ({ default: m.ChatPage })))
 
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const GrievancesPage = lazy(() =>
+  import('@/pages/grievances-page').then((m) => ({ default: m.GrievancesPage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const ComplaintPage = lazy(() =>
+  import('@/pages/complaint-page').then((m) => ({ default: m.ComplaintPage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const ImportPage = lazy(() =>
+  import('@/pages/import-page').then((m) => ({ default: m.ImportPage })),
+)
+
 const loading = <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
 
 const chatPage = (
   <Suspense fallback={loading}>
     <ChatPage />
+  </Suspense>
+)
+
+const grievancesPage = (
+  <Suspense fallback={loading}>
+    <GrievancesPage />
+  </Suspense>
+)
+
+const complaintPage = (
+  <Suspense fallback={loading}>
+    <ComplaintPage />
+  </Suspense>
+)
+
+const importPage = (
+  <Suspense fallback={loading}>
+    <ImportPage />
   </Suspense>
 )
 
@@ -29,12 +64,21 @@ const mastersPage = (
 )
 
 export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage />, errorElement: <ErrorPage /> },
   {
     path: '/',
-    element: <AppLayout />,
+    // Every page except /login needs a signed-in user
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
     errorElement: <ErrorPage />,
     children: [
       { index: true, element: <DashboardPage /> },
+      { path: 'grievances', element: grievancesPage },
+      { path: 'grievances/import', element: importPage },
+      { path: 'grievances/:ticket', element: complaintPage },
       { path: 'assistant', element: chatPage },
       { path: 'masters', element: mastersPage },
       { path: 'masters/:key', element: mastersPage },

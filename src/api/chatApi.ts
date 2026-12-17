@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { env } from '@/lib/env'
-import { ApiError, apiClient } from './apiClient'
+import { ApiError, apiClient, UNAUTHORIZED_EVENT } from './apiClient'
 
 export type ChatMode = 'assistant' | 'analysis' | 'narrative'
 export type ReplyLanguage = 'auto' | 'mr' | 'hi' | 'en'
@@ -27,11 +27,13 @@ export interface ChatConfig {
 export interface StreamResult {
   provider: string
   model: string
+  /** What was removed before the question left the office, e.g. ["1 mobile number"] */
+  redacted: string[]
 }
 
 type StreamEvent =
   | { type: 'delta'; text: string }
-  | { type: 'done'; provider: string; model: string }
+  | { type: 'done'; provider: string; model: string; redacted?: string[] }
   | { type: 'error'; message: string }
 
 export const chatKeys = { config: ['chat', 'config'] as const }
@@ -53,15 +55,13 @@ export async function streamChat(
   request: ChatRequest,
   { onDelta, signal }: { onDelta: (text: string) => void; signal?: AbortSignal },
 ): Promise<StreamResult> {
-  const token = localStorage.getItem('access_token')
   let response: Response
   try {
     response = await fetch(`${env.VITE_API_BASE_URL}/chat/stream`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      // Same-origin: the browser sends the session cookie
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
       signal,
     })
@@ -70,6 +70,7 @@ export async function streamChat(
     throw new ApiError('Cannot reach the server. Is Politex-Backend running?', 0, 'NETWORK')
   }
 
+  if (response.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
   if (!response.ok || !response.body) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null
     const detail = typeof body?.detail === 'string' ? body.detail : response.statusText
@@ -78,7 +79,7 @@ export async function streamChat(
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
-  let result: StreamResult = { provider: '', model: '' }
+  let result: StreamResult = { provider: '', model: '', redacted: [] }
 
   for (;;) {
     const { value, done } = await reader.read()
@@ -96,7 +97,8 @@ export async function streamChat(
       if (!data) continue
       const event = JSON.parse(data) as StreamEvent
       if (event.type === 'delta') onDelta(event.text)
-      else if (event.type === 'done') result = { provider: event.provider, model: event.model }
+      else if (event.type === 'done')
+        result = { provider: event.provider, model: event.model, redacted: event.redacted ?? [] }
       else throw new ApiError(event.message, 503, 'LLM_UNAVAILABLE')
     }
   }

@@ -1,7 +1,8 @@
 import axios from 'axios'
 import { env } from '@/lib/env'
 
-const TOKEN_KEY = 'access_token'
+/** Fired when the server says the session has ended; the auth gate then shows the sign-in page */
+export const UNAUTHORIZED_EVENT = 'politex:unauthorized'
 
 /**
  * The single error shape the rest of the app sees. Whatever goes wrong on the
@@ -76,32 +77,36 @@ const http = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-http.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY)
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
-
+// The session lives in an httpOnly cookie the browser sends by itself; the page never sees the token.
 http.interceptors.response.use(
   (response) => response,
   (error) => {
     const apiError = toApiError(error)
-    if (apiError.isUnauthorized) localStorage.removeItem(TOKEN_KEY)
+    const url = String((error as { config?: { url?: string } }).config?.url ?? '')
+    if (apiError.isUnauthorized && !url.startsWith('/auth/')) {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    }
     return Promise.reject(apiError)
   },
 )
 
 /**
  * The one HTTP client for the app. Every `xxxApi.ts` file calls these — never
- * axios directly — so auth headers, timeouts and error handling apply
+ * axios directly — so the session cookie, timeouts and error handling apply
  * to every request. Each method resolves to the response body.
  */
 export const apiClient = {
   get: <T>(endpoint: string, params?: object) =>
     http.get<T>(endpoint, { params }).then((res) => res.data),
 
+  // A file upload must not go as JSON (axios would turn the FormData into JSON); the browser
+  // then sets multipart/form-data with its boundary
   post: <T>(endpoint: string, body?: unknown) =>
-    http.post<T>(endpoint, body).then((res) => res.data),
+    http
+      .post<T>(endpoint, body, {
+        headers: body instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
+      })
+      .then((res) => res.data),
 
   put: <T>(endpoint: string, body?: unknown) => http.put<T>(endpoint, body).then((res) => res.data),
 

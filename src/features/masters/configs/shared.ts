@@ -102,10 +102,20 @@ export const fieldSchemas = {
 
   active: z.preprocess(toBoolean, z.boolean()).default(true),
 
+  /** 10-digit mobile, or the masked value the API sends (******1234), which means "unchanged" */
   mobile: z
     .string({ error: 'Mobile number is required' })
     .trim()
-    .regex(/^[6-9]\d{9}$/, 'Enter a 10-digit mobile number'),
+    .regex(/^([6-9]\d{9}|\*{4,}\d{4})$/, 'Enter a 10-digit mobile number'),
+
+  optionalMobile: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .regex(/^([6-9]\d{9}|\*{4,}\d{4})$/, 'Enter a 10-digit mobile number')
+      .optional(),
+  ),
 
   email: z.preprocess(emptyToUndefined, z.email('Enter a valid e-mail address').optional()),
 

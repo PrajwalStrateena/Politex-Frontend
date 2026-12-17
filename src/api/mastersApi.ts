@@ -1,7 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { env } from '@/lib/env'
 import { apiClient, type Paginated } from './apiClient'
-import { mastersMock } from './mastersMock'
 
 // ---------------------------------------------------------------------------
 // Types — shaped like the REST API; replace with OpenAPI-generated types later
@@ -26,10 +24,31 @@ export interface MasterRecord {
 }
 
 export type GeoLevel =
-  'constituency' | 'zp_group' | 'ps_gan' | 'gp' | 'village' | 'ulb' | 'prabhag' | 'booth'
+  'constituency' | 'tehsil' | 'zp_group' | 'ps_gan' | 'gp' | 'village' | 'ulb' | 'prabhag' | 'booth'
 
-// Level rules (which level may sit under which) live with the seed data
-export { CONSTITUENCY, GEO_LEVELS, PERMISSIONS } from './mastersSeed'
+/** Which level may sit under which. Rural: tehsil or ZP gat > … > village > booth. Urban: council > prabhag > booth. */
+export const GEO_LEVELS: Record<GeoLevel, { label: string; children: GeoLevel[] }> = {
+  constituency: { label: 'Assembly constituency', children: ['tehsil', 'zp_group', 'ulb'] },
+  tehsil: { label: 'Tehsil', children: ['gp', 'village'] },
+  zp_group: { label: 'ZP gat', children: ['ps_gan'] },
+  ps_gan: { label: 'PS gan', children: ['gp'] },
+  gp: { label: 'Gram Panchayat', children: ['village'] },
+  village: { label: 'Village', children: ['booth'] },
+  ulb: { label: 'Municipal Council', children: ['prabhag'] },
+  prabhag: { label: 'Prabhag', children: ['booth'] },
+  booth: { label: 'Polling booth', children: [] },
+}
+
+export const PERMISSIONS = [
+  'masters.manage',
+  'users.manage',
+  'grievances.view',
+  'grievances.assign',
+  'grievances.close',
+  'cadre.manage',
+  'reports.view',
+  'pii.reveal',
+]
 
 export interface GeoNode extends MasterRecord {
   name: LocalName
@@ -67,7 +86,7 @@ export interface ImportResult {
 
 export type MasterInput = Record<string, unknown>
 
-/** Every call the Masters screens make. The mock and the REST client both implement it. */
+/** Every call the Masters screens make. Writes answer 501 until the backend supports editing. */
 export interface MastersService {
   list: (key: string, params: ListParams) => Promise<Paginated<MasterRecord>>
   get: (key: string, id: string) => Promise<MasterRecord>
@@ -88,7 +107,7 @@ export interface MastersService {
 }
 
 // ---------------------------------------------------------------------------
-// REST client
+// REST client (Politex-Backend: app/api/routes/masters.py)
 // ---------------------------------------------------------------------------
 
 const toQuery = ({ filters = {}, ...params }: Partial<ListParams>) => ({
@@ -96,7 +115,7 @@ const toQuery = ({ filters = {}, ...params }: Partial<ListParams>) => ({
   ...Object.fromEntries(Object.entries(filters).map(([k, v]) => [`filter.${k}`, v])),
 })
 
-const restService: MastersService = {
+export const mastersService: MastersService = {
   list: (key, params) => apiClient.get(`/masters/${key}`, toQuery(params)),
   get: (key, id) => apiClient.get(`/masters/${key}/${id}`),
   create: (key, input) => apiClient.post(`/masters/${key}`, input),
@@ -111,9 +130,6 @@ const restService: MastersService = {
   geoSearch: (query) => apiClient.get('/masters/geography/search', { q: query }),
   geoMove: (id, parentId) => apiClient.post(`/masters/geography/${id}/move`, { parentId }),
 }
-
-/** VITE_USE_MOCK_API=true (default) uses the in-memory mock in mastersMock.ts */
-export const mastersService: MastersService = env.VITE_USE_MOCK_API ? mastersMock : restService
 
 // ---------------------------------------------------------------------------
 // Cache keys and React Query hooks

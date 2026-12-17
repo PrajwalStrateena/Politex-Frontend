@@ -1,6 +1,7 @@
 import { Bell, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { AccountMenu } from '@/features/auth'
 import { useNow } from '@/hooks/use-now'
 
 const clock = new Intl.DateTimeFormat('en-US', {
@@ -10,7 +11,7 @@ const clock = new Intl.DateTimeFormat('en-US', {
   hour12: false,
 })
 
-/** Right side of the app header. Search, notifications and user menu are placeholders. */
+/** Right side of the app header. Search and notifications are placeholders; the account menu is live. */
 export function HeaderActions() {
   const now = useNow()
 
@@ -24,7 +25,7 @@ export function HeaderActions() {
         />
         <input
           type="search"
-          placeholder="Search districts, people, news…"
+          placeholder="Search…"
           className="h-8 w-64 rounded-md border bg-background pr-12 pl-8 text-xs outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/40"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border bg-muted px-1 font-mono text-[10px] text-muted-foreground">
@@ -39,23 +40,11 @@ export function HeaderActions() {
 
       <ThemeToggle />
 
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Notifications (3 unread)"
-        className="relative"
-      >
+      <Button variant="ghost" size="icon" aria-label="Notifications">
         <Bell className="size-4" />
-        <span className="absolute top-2 right-2 size-1.5 rounded-full bg-critical" aria-hidden />
       </Button>
 
-      <button
-        type="button"
-        aria-label="Account menu"
-        className="ml-1 flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-      >
-        CA
-      </button>
+      <AccountMenu />
     </>
   )
 }

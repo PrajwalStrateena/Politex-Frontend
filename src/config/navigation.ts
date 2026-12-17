@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   ShieldCheck,
   Sparkles,
+  Tags,
   Users,
   UsersRound,
   Vote,
@@ -37,6 +38,12 @@ export const mainNavigation: NavSection[] = [
     items: [
       { label: 'Dashboard', path: '/', icon: LayoutDashboard },
       {
+        label: 'Grievances',
+        path: '/grievances',
+        icon: MessageSquareText,
+        description: 'Citizen complaints by ward: register, forward, follow up and close.',
+      },
+      {
         label: 'AI Assistant',
         path: '/assistant',
         icon: Sparkles,
@@ -57,7 +64,7 @@ export const mainNavigation: NavSection[] = [
         children: [
           { label: 'Constituency profile', path: '/masters/constituency', icon: Vote },
           { label: 'Geography & booths', path: '/masters/geography', icon: MapPinned },
-          { label: 'Complaints', path: '/masters/complaint', icon: MessageSquareText },
+          { label: 'Complaint categories', path: '/masters/category', icon: Tags },
           { label: 'Priorities', path: '/masters/priority', icon: Flag },
           { label: 'Complaint statuses', path: '/masters/status', icon: Workflow },
           { label: 'Government offices', path: '/masters/department', icon: Building2 },
