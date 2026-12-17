@@ -10,6 +10,13 @@ export type Language = 'en' | 'hi' | 'mr'
 export type { MessageKey }
 
 export const LANGUAGES: Language[] = ['en', 'hi', 'mr']
+
+/** Locale for dates and times: Indian formats, month names in the language, digits always 0-9 */
+export const DATE_LOCALE: Record<Language, string> = {
+  en: 'en-IN',
+  hi: 'hi-IN-u-nu-latn',
+  mr: 'mr-IN-u-nu-latn',
+}
 const dictionaries: Record<Language, Messages> = { en, hi, mr }
 
 /** Fills `{name}` placeholders; missing Hindi/Marathi keys fall back to English. */

@@ -1,25 +1,14 @@
 import { Table2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { Trend } from '@/api/dashboardApi'
 import { LineChart } from '@/components/charts/line-chart'
 import { Button } from '@/components/ui/button'
 import { number } from '@/lib/format'
-import { useT } from '@/lib/i18n'
+import { DATE_LOCALE, useLanguage, useT } from '@/lib/i18n'
 import { useDateRange } from '../hooks/use-date-range'
 import { useTrend } from '../hooks/use-trend'
 import { Block } from './block'
 
-const dayMonth = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'Asia/Kolkata',
-})
-const dayMonthYear = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Asia/Kolkata',
-})
 /** India calendar day as a Date at India midnight, so the formatters above show that same day */
 const indiaDate = (day: string) => new Date(`${day}T00:00:00+05:30`)
 
@@ -47,6 +36,20 @@ export function TrendChartCard({ className }: { className?: string }) {
 
 function TrendBody({ data }: { data: Trend }) {
   const t = useT()
+  const { language } = useLanguage()
+  const { dayMonth, dayMonthYear } = useMemo(() => {
+    const locale = DATE_LOCALE[language]
+    const zone = { timeZone: 'Asia/Kolkata' } as const
+    return {
+      dayMonth: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...zone }),
+      dayMonthYear: new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        ...zone,
+      }),
+    }
+  }, [language])
   const tableId = useId()
   const [showTable, setShowTable] = useState(false)
   const points = data.series.map((p) => ({

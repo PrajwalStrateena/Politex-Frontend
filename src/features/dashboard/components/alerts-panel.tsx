@@ -6,10 +6,10 @@ import { alertComplaintsLink, useMarkAlertSeen, type Alert } from '@/api/alertsA
 import { Button } from '@/components/ui/button'
 import { StatusLabel } from '@/components/ui/status-label'
 import { useNow } from '@/hooks/use-now'
-import { number, relativeTime } from '@/lib/format'
+import { number } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { useAlertsPanel } from '../hooks/use-alerts'
-import { SEVERITY } from '../lib'
+import { duration, SEVERITY } from '../lib'
 import { Block, SkeletonRows } from './block'
 
 /** The 3 newest unseen alerts. Marking one seen moves it off the panel (it stays on /alerts). */
@@ -70,8 +70,11 @@ export function AlertItem({ alert, showStatus = false }: { alert: Alert; showSta
   const severity = SEVERITY[alert.severity] ?? SEVERITY.info
   const link = alertComplaintsLink(alert)
   // Past times only: a few seconds of clock difference would otherwise read "in 0 min"
-  const ago = (iso: string) =>
-    now - new Date(iso).getTime() < 60_000 ? t('time.justNow') : relativeTime(iso, now)
+  const units = { min: t('unit.min'), h: t('unit.h'), d: t('unit.d') }
+  const ago = (iso: string) => {
+    const ms = now - new Date(iso).getTime()
+    return ms < 60_000 ? t('time.justNow') : t('time.ago', { time: duration(ms, units) })
+  }
 
   const seen = async () => {
     try {

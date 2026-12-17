@@ -1,4 +1,5 @@
-import { LayoutDashboard } from 'lucide-react'
+import { ChevronDown, EyeOff, LayoutDashboard } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useMe } from '@/api/authApi'
 import {
   AlertsPanel,
@@ -11,9 +12,11 @@ import {
   TrendChartCard,
   WardAttentionTable,
 } from '@/features/dashboard'
+import { useBreakdownsHidden } from '@/features/dashboard/hooks/use-breakdowns-hidden'
 import { useDashboardSummary } from '@/features/dashboard/hooks/use-dashboard-summary'
 import { useLastUpdated } from '@/features/dashboard/hooks/use-last-updated'
 import { useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 
 const time = new Intl.DateTimeFormat('en-IN', {
   hour: '2-digit',
@@ -35,6 +38,11 @@ export function DashboardPage() {
   const noComplaints = summary.data?.totalComplaints === 0
   // Field staff see their own area; a breakdown by government office says little about one area
   const areaOnly = Boolean(me.data?.geoScope)
+  const operator = role === 'OPERATOR'
+  const [breakdownsHidden, setBreakdownsHidden] = useBreakdownsHidden(me.data?.code)
+  // Phones show the first three rows; the rest waits behind "Show more"
+  const [more, setMore] = useState(false)
+  const moreId = useId()
 
   const kpi = <KpiStrip key="kpi" />
   const work = noComplaints ? (
@@ -73,7 +81,7 @@ export function DashboardPage() {
       </div>
 
       {/* Operators work the list first; everyone else gets the numbers first */}
-      {role === 'OPERATOR' ? [work, kpi] : [kpi, work]}
+      {operator ? [work, kpi] : [kpi, work]}
 
       {!noComplaints && (
         <>
@@ -82,6 +90,36 @@ export function DashboardPage() {
             <WardAttentionTable className="xl:col-span-7" />
             <TrendChartCard className="xl:col-span-5" />
           </div>
+        </>
+      )}
+
+      <button
+        type="button"
+        aria-expanded={more}
+        aria-controls={moreId}
+        onClick={() => setMore((m) => !m)}
+        className="flex h-10 items-center justify-center gap-2 rounded-xl border bg-card text-sm font-medium shadow-card hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none sm:hidden"
+      >
+        {more ? t('dashboard.showLess') : t('dashboard.showMore')}
+        <ChevronDown
+          className={cn('size-4 transition-transform', more && 'rotate-180')}
+          aria-hidden
+        />
+      </button>
+
+      <div id={moreId} className={cn('flex flex-col gap-4', !more && 'max-sm:hidden')}>
+        {!noComplaints && operator && (
+          <button
+            type="button"
+            aria-pressed={breakdownsHidden}
+            onClick={() => setBreakdownsHidden(!breakdownsHidden)}
+            className="inline-flex items-center gap-1.5 self-end rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+          >
+            <EyeOff className="size-3.5" aria-hidden />
+            {breakdownsHidden ? t('breakdown.show') : t('breakdown.hide')}
+          </button>
+        )}
+        {!noComplaints && !(operator && breakdownsHidden) && (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             <BreakdownBarsCard
               by="category"
@@ -89,10 +127,9 @@ export function DashboardPage() {
             />
             {!areaOnly && <BreakdownBarsCard by="department" className="xl:col-span-6" />}
           </div>
-        </>
-      )}
-
-      <SittingMlaLine />
+        )}
+        <SittingMlaLine />
+      </div>
     </div>
   )
 }

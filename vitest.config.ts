@@ -9,6 +9,8 @@ export default defineConfig((env) =>
       setupFiles: ['./src/test/setup.ts'],
       css: false,
       restoreMocks: true,
+      // Rendering whole pages in jsdom can be slow on office PCs
+      testTimeout: 15_000,
     },
   }),
 )

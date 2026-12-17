@@ -28,7 +28,8 @@ describe('NeedsActionList', () => {
   it('labels priority and due date in words, not colour alone', () => {
     renderPage(<NeedsActionList />, { data: [[dashboardKeys.needsAction, needsAction]] })
     const first = screen.getAllByRole('row')[1]!
-    expect(within(first).getByText('Critical')).toBeInTheDocument()
+    // Shown once for phones (under the place) and once in its own column
+    expect(within(first).getAllByText('Critical')).toHaveLength(2)
     expect(within(first).getByText(/^Overdue 2 d$/)).toBeInTheDocument()
     expect(within(screen.getAllByRole('row')[3]!).getByText(/^in 2 h$/)).toBeInTheDocument()
     expect(within(screen.getAllByRole('row')[3]!).getByText('Ravi Shinde')).toBeInTheDocument()

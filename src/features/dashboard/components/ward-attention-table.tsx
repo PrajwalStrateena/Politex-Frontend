@@ -64,7 +64,7 @@ function WardRows({ data }: { data: WardAttention }) {
             <th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">
               {t('wards.received')}
             </th>
-            <th scope="col" className="px-4 py-2 text-right font-medium">
+            <th scope="col" className="py-2 pr-4 pl-1 text-right font-medium sm:pl-2">
               {t('wards.change')}
             </th>
           </tr>
@@ -79,7 +79,7 @@ function WardRows({ data }: { data: WardAttention }) {
                 onClick={() => navigate(to)}
                 className="h-11 cursor-pointer border-b last:border-0 hover:bg-muted/50"
               >
-                <td className="max-w-[12rem] px-4 py-2">
+                <td className="max-w-[7.5rem] py-2 pr-1 pl-4 sm:max-w-[12rem] sm:pr-2">
                   <Link
                     to={to}
                     onClick={(e) => e.stopPropagation()}
@@ -89,12 +89,12 @@ function WardRows({ data }: { data: WardAttention }) {
                     {name}
                   </Link>
                 </td>
-                <td className="px-2 py-2 text-right font-semibold tabular-nums">
+                <td className="px-1 py-2 text-right font-semibold tabular-nums sm:px-2">
                   {number.format(w.openComplaints)}
                 </td>
                 <td
                   className={cn(
-                    'px-2 py-2 text-right tabular-nums',
+                    'px-1 py-2 text-right tabular-nums sm:px-2',
                     w.overdueComplaints > 0 && 'font-semibold text-critical',
                   )}
                 >
@@ -103,7 +103,7 @@ function WardRows({ data }: { data: WardAttention }) {
                 <td className="hidden px-2 py-2 text-right tabular-nums sm:table-cell">
                   {number.format(w.received)}
                 </td>
-                <td className="px-4 py-2 text-right">
+                <td className="py-2 pr-4 pl-1 text-right sm:pl-2">
                   <Change received={w.received} previous={w.previousReceived} />
                 </td>
               </tr>

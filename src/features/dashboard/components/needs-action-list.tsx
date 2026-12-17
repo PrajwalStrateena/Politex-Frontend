@@ -59,7 +59,7 @@ export function NeedsActionList({ className }: { className?: string }) {
                 <th scope="col" className="hidden px-2 py-2 font-medium md:table-cell">
                   {t('needs.category')}
                 </th>
-                <th scope="col" className="px-2 py-2 font-medium">
+                <th scope="col" className="hidden px-2 py-2 font-medium sm:table-cell">
                   {t('needs.priority')}
                 </th>
                 <th scope="col" className="px-2 py-2 font-medium">
@@ -77,7 +77,7 @@ export function NeedsActionList({ className }: { className?: string }) {
                   onClick={() => navigate(`/grievances/${r.ticketNo}`)}
                   className="h-[3.25rem] cursor-pointer border-b last:border-0 hover:bg-muted/50"
                 >
-                  <td className="px-4 py-2 whitespace-nowrap">
+                  <td className="py-2 pr-2 pl-4 whitespace-nowrap sm:pr-4">
                     {/* The link is the keyboard way in; the whole row is clickable for the mouse */}
                     <Link
                       to={`/grievances/${r.ticketNo}`}
@@ -87,7 +87,7 @@ export function NeedsActionList({ className }: { className?: string }) {
                       {r.ticketNo}
                     </Link>
                   </td>
-                  <td className="max-w-[10rem] px-2 py-2">
+                  <td className="max-w-[9rem] px-2 py-2 sm:max-w-[10rem]">
                     <span className="block truncate" title={local(r.placeName, r.placeNameMr)}>
                       {local(r.placeName, r.placeNameMr)}
                     </span>
@@ -96,6 +96,13 @@ export function NeedsActionList({ className }: { className?: string }) {
                       title={local(r.categoryName, r.categoryNameMr)}
                     >
                       {local(r.categoryName, r.categoryNameMr)}
+                    </span>
+                    {/* Phones: priority sits under the place so the row fits without scrolling */}
+                    <span className="mt-0.5 block sm:hidden">
+                      <PriorityChip
+                        code={r.priority}
+                        name={t(`priority.${r.priority}` as MessageKey)}
+                      />
                     </span>
                   </td>
                   <td className="hidden max-w-[12rem] px-2 py-2 md:table-cell">
@@ -106,7 +113,7 @@ export function NeedsActionList({ className }: { className?: string }) {
                       {local(r.categoryName, r.categoryNameMr)}
                     </span>
                   </td>
-                  <td className="px-2 py-2">
+                  <td className="hidden px-2 py-2 sm:table-cell">
                     <PriorityChip
                       code={r.priority}
                       name={t(`priority.${r.priority}` as MessageKey)}

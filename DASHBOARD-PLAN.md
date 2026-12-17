@@ -1,6 +1,6 @@
 # Dashboard re-layout plan
 
-Status: **approved 17 Dec 2026** with the decisions in §9 (they override earlier sections). Written 17 Dec 2026 after
+Status: **done 17 Dec 2026**: P1 to P4 built on `feature/dashboard-relayout` (decisions in §9 override earlier sections).
 inspecting `ems-frontend` and `Politex-Backend`.
 
 Goal: a new staff member knows what to do within 5 seconds. Complaints needing action come
@@ -240,3 +240,16 @@ The backend has no automated tests. I'll verify endpoints with a scripted check 
     30 days"). When the previous count is under 5, show the absolute change, not a percentage.
 
 Also: there is no "Hide breakdowns" toggle for roles other than OPERATOR.
+
+---
+
+## 10. What was built (P1 to P4)
+
+- P1: Election history page, EN/HI/MR dictionary, flags, Vitest.
+- P2: KPI strip, Needs action today, Alerts panel, /alerts, hourly alert job, resolved-date filter on Grievances.
+- P3: date filter, Wards needing attention / My villages, Received vs resolved, category and office breakdowns.
+- P4: phone layout (tables fit at 390 px, blocks 4 and 5 behind "Show more"), "Hide breakdowns" for operators
+  (remembered per person in this browser), translated units, "ago" and month names (digits stay 0-9).
+
+Not changed on purpose: the shared line chart's date labels, the English text inside the election panels,
+the "My villages" title for field staff. Hindi and Marathi wording is still DRAFT for native review.

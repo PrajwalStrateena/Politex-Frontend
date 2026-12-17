@@ -14,6 +14,7 @@ export function DueChip({
   now: number
 }) {
   const t = useT()
+  const units = { min: t('unit.min'), h: t('unit.h'), d: t('unit.d') }
   if (!dueAt) return <span className="text-xs text-muted-foreground">{t('due.none')}</span>
   const ms = new Date(dueAt).getTime() - now
   const late = overdue || ms < 0
@@ -26,7 +27,9 @@ export function DueChip({
       )}
     >
       <Icon className="size-3" aria-hidden />
-      {late ? t('due.overdue', { time: duration(ms) }) : t('due.in', { time: duration(ms) })}
+      {late
+        ? t('due.overdue', { time: duration(ms, units) })
+        : t('due.in', { time: duration(ms, units) })}
     </span>
   )
 }

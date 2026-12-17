@@ -96,11 +96,19 @@ export function topRows(items: NeedsActionItem[]) {
 }
 
 /** "2 d", "3 h", "40 min" */
-export function duration(ms: number) {
+export interface Units {
+  min: string
+  h: string
+  d: string
+}
+
+const EN_UNITS: Units = { min: 'min', h: 'h', d: 'd' }
+
+export function duration(ms: number, units: Units = EN_UNITS) {
   const minutes = Math.round(Math.abs(ms) / 60_000)
-  if (minutes < 60) return `${Math.max(minutes, 1)} min`
-  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`
-  return `${Math.round(minutes / 1440)} d`
+  if (minutes < 60) return `${Math.max(minutes, 1)} ${units.min}`
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} ${units.h}`
+  return `${Math.round(minutes / 1440)} ${units.d}`
 }
 
 export const SEVERITY: Record<AlertSeverity, { icon: LucideIcon; tone: StatusTone }> = {
