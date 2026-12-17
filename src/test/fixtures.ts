@@ -10,10 +10,14 @@ import {
 } from '@/api/constituencyApi'
 import {
   dashboardKeys,
+  type Breakdown,
+  type Trend,
+  type WardAttention,
   type DashboardSummary,
   type NeedsAction,
   type NeedsActionItem,
 } from '@/api/dashboardApi'
+import { addDays, presetRange } from '@/features/dashboard/hooks/use-date-range'
 
 // Real Sangamner figures (from Politex-Backend, sources retrieved 16 Dec 2026), trimmed for tests
 
@@ -304,4 +308,99 @@ export const dashboardData: [readonly unknown[], unknown][] = [
   [dashboardKeys.summary, summary],
   [dashboardKeys.needsAction, needsAction],
   [alertKeys.list({ status: 'unseen', pageSize: 3 }), alertsPanel],
+]
+
+// Date-ranged blocks, keyed by the default range (last 30 days) like the page asks for them
+export const defaultRange = presetRange('30d')
+
+export const wardAttention = (over: Partial<WardAttention> = {}): WardAttention => ({
+  ...defaultRange,
+  days: 30,
+  previous: { from: addDays(defaultRange.from, -30), to: addDays(defaultRange.from, -1), days: 30 },
+  scope: 'constituency',
+  placeCount: null,
+  items: [
+    {
+      code: 'VIL-ASHVI-KD',
+      name: 'Ashvi Kd',
+      nameMr: 'आश्वी खुर्द',
+      openComplaints: 9,
+      overdueComplaints: 3,
+      received: 12,
+      previousReceived: 8,
+    },
+    {
+      code: 'VIL-JORVEE',
+      name: 'Jorvee',
+      nameMr: 'जोर्वे',
+      openComplaints: 5,
+      overdueComplaints: 0,
+      received: 3,
+      previousReceived: 1,
+    },
+    {
+      code: 'VIL-SAKUR',
+      name: 'Sakur',
+      nameMr: 'साकुर',
+      openComplaints: 2,
+      overdueComplaints: 0,
+      received: 2,
+      previousReceived: 2,
+    },
+  ],
+  ...over,
+})
+
+export const trend: Trend = {
+  ...defaultRange,
+  days: 30,
+  received: 17,
+  resolved: 9,
+  series: Array.from({ length: 30 }, (_, i) => ({
+    date: addDays(defaultRange.from, i),
+    received: i === 20 ? 6 : i % 3,
+    resolved: i % 4 === 0 ? 1 : 0,
+  })),
+}
+
+export const categoryBreakdown: Breakdown = {
+  ...defaultRange,
+  days: 30,
+  by: 'category',
+  total: 17,
+  items: [
+    {
+      code: 'CAT-WATER',
+      name: 'Drinking water / tanker',
+      nameMr: 'पिण्याचे पाणी / टँकर',
+      received: 8,
+      openComplaints: 5,
+    },
+    { code: 'CAT-ROAD', name: 'Village road repair', nameMr: null, received: 4, openComplaints: 2 },
+  ],
+  other: { received: 5, groups: 3 },
+}
+
+export const departmentBreakdown: Breakdown = {
+  ...categoryBreakdown,
+  by: 'department',
+  items: [
+    {
+      code: 'DEP-ZP-WATER',
+      name: 'ZP Rural Water Supply, Sangamner',
+      nameMr: null,
+      received: 12,
+      openComplaints: 6,
+    },
+  ],
+  other: { received: 5, groups: 2 },
+}
+
+/** Every dashboard block, including the date-ranged ones */
+export const fullDashboardData: [readonly unknown[], unknown][] = [
+  ...dashboardData,
+  [dashboardKeys.wards(defaultRange), wardAttention()],
+  [dashboardKeys.trend(defaultRange), trend],
+  [dashboardKeys.breakdown('category', defaultRange), categoryBreakdown],
+  [dashboardKeys.breakdown('department', defaultRange), departmentBreakdown],
 ]

@@ -109,6 +109,56 @@ export const en = {
   'alertsPage.next': 'Next',
   'alertsPage.page': 'Page {page} of {pages}',
 
+  // Date filter (wards, trend and breakdowns only)
+  'range.label': 'Period',
+  'range.today': 'Today',
+  'range.7d': '7 days',
+  'range.30d': '30 days',
+  'range.custom': 'Custom',
+  'range.from': 'From',
+  'range.to': 'To',
+  'range.applies': 'Applies to wards, the trend and the breakdowns below.',
+  'range.previous': 'vs previous {days} days',
+  'range.previousOne': 'vs previous day',
+
+  // Wards needing attention
+  'wards.title': 'Wards needing attention',
+  'wards.titleMine': 'My villages',
+  'wards.helper': 'Most open complaints first. Click a row to see them.',
+  'wards.ward': 'Ward or village',
+  'wards.open': 'Open',
+  'wards.overdue': 'Overdue',
+  'wards.received': 'Received',
+  'wards.change': 'Change',
+  'wards.up': 'Up {value}',
+  'wards.down': 'Down {value}',
+  'wards.same': 'No change',
+  'wards.new': 'New: {value}',
+  'wards.empty': 'No open complaints and none received in this period.',
+
+  // Received vs resolved
+  'trend.title': 'Received vs resolved',
+  'trend.helperDays': 'Last {days} days, per day.',
+  'trend.received': 'Received',
+  'trend.resolved': 'Resolved',
+  'trend.summary': '{received} received and {resolved} resolved between {from} and {to}.',
+  'trend.peak': 'Busiest day: {date} with {count} received.',
+  'trend.showTable': 'Show table',
+  'trend.hideTable': 'Hide table',
+  'trend.date': 'Date',
+  'trend.oneDay': 'Pick 7 or 30 days to see a line chart.',
+  'trend.aria': 'Line chart of complaints received and resolved per day, {from} to {to}.',
+
+  // Breakdowns
+  'breakdown.category': 'By category',
+  'breakdown.department': 'By government office',
+  'breakdown.helper': 'Complaints received in this period. Click a bar to see them.',
+  'breakdown.other': 'Other ({groups})',
+  'breakdown.empty': 'No complaints received in this period.',
+  'breakdown.aria': '{name}: {count} complaints. Open the list.',
+  'breakdown.hide': 'Hide breakdowns',
+  'breakdown.show': 'Show breakdowns',
+
   // Election history page
   'elections.title': 'Election history',
   'elections.subtitle':

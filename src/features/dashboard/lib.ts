@@ -108,3 +108,29 @@ export const SEVERITY: Record<AlertSeverity, { icon: LucideIcon; tone: StatusTon
   warning: { icon: TriangleAlert, tone: 'warning' },
   info: { icon: Info, tone: 'neutral' },
 }
+
+/** Below this many complaints in the previous period, a percentage misleads: show the plain difference */
+export const PERCENT_MIN_BASE = 5
+
+export interface WardChange {
+  direction: 'up' | 'down' | 'same'
+  /** "3" or "40%" */
+  value: string
+}
+
+/** Received now vs the period just before: "+3" when the base is small, "+40%" otherwise */
+export function wardChange(received: number, previous: number): WardChange {
+  const diff = received - previous
+  if (diff === 0) return { direction: 'same', value: '0' }
+  const direction = diff > 0 ? 'up' : 'down'
+  if (previous < PERCENT_MIN_BASE) return { direction, value: String(Math.abs(diff)) }
+  return { direction, value: `${Math.round((Math.abs(diff) / previous) * 100)}%` }
+}
+
+/** A Grievances list link from its URL keys (empty values left out) */
+export function grievancesLink(params: Record<string, string | undefined>) {
+  const query = new URLSearchParams(
+    Object.entries(params).filter((e): e is [string, string] => Boolean(e[1])),
+  )
+  return `/grievances?${query}`
+}

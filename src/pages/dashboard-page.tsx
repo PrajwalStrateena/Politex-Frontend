@@ -2,10 +2,14 @@ import { LayoutDashboard } from 'lucide-react'
 import { useMe } from '@/api/authApi'
 import {
   AlertsPanel,
+  BreakdownBarsCard,
+  DateRangeFilter,
   EmptyDashboard,
   KpiStrip,
   NeedsActionList,
   SittingMlaLine,
+  TrendChartCard,
+  WardAttentionTable,
 } from '@/features/dashboard'
 import { useDashboardSummary } from '@/features/dashboard/hooks/use-dashboard-summary'
 import { useLastUpdated } from '@/features/dashboard/hooks/use-last-updated'
@@ -29,6 +33,8 @@ export function DashboardPage() {
   const updated = useLastUpdated()
   const role = me.data?.role
   const noComplaints = summary.data?.totalComplaints === 0
+  // Field staff see their own area; a breakdown by government office says little about one area
+  const areaOnly = Boolean(me.data?.geoScope)
 
   const kpi = <KpiStrip key="kpi" />
   const work = noComplaints ? (
@@ -56,15 +62,35 @@ export function DashboardPage() {
             </p>
           </div>
         </div>
-        {updated > 0 && (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {t('dashboard.updated', { time: time.format(updated) })}
-          </p>
-        )}
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          {updated > 0 && (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {t('dashboard.updated', { time: time.format(updated) })}
+            </p>
+          )}
+          {!noComplaints && <DateRangeFilter />}
+        </div>
       </div>
 
       {/* Operators work the list first; everyone else gets the numbers first */}
       {role === 'OPERATOR' ? [work, kpi] : [kpi, work]}
+
+      {!noComplaints && (
+        <>
+          {/* Date-filtered: where complaints come from and how fast they are handled */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <WardAttentionTable className="xl:col-span-7" />
+            <TrendChartCard className="xl:col-span-5" />
+          </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <BreakdownBarsCard
+              by="category"
+              className={areaOnly ? 'xl:col-span-12' : 'xl:col-span-6'}
+            />
+            {!areaOnly && <BreakdownBarsCard by="department" className="xl:col-span-6" />}
+          </div>
+        </>
+      )}
 
       <SittingMlaLine />
     </div>

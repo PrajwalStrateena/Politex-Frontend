@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { dashboardKeys, dashboardService } from '@/api/dashboardApi'
-import { dashboardData, electionData, summary } from '@/test/fixtures'
+import { electionData, fullDashboardData as dashboardData, summary } from '@/test/fixtures'
 import { makeUser, renderPage } from '@/test/render'
 import { DashboardPage } from './dashboard-page'
 
@@ -21,7 +21,14 @@ describe('DashboardPage', () => {
         order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy()
     }
-    expect(headings()).toEqual(['Needs action today', 'Alerts'])
+    expect(headings()).toEqual([
+      'Needs action today',
+      'Alerts',
+      'Wards needing attention',
+      'Received vs resolved',
+      'By category',
+      'By government office',
+    ])
   })
 
   it('keeps election history off the dashboard except the MLA line', () => {
@@ -87,7 +94,15 @@ describe('DashboardPage', () => {
       }),
     })
     expect(screen.getByText(/across Ashvi Kd/)).toBeInTheDocument()
-    expect(container.textContent).not.toMatch(/\d{10}|\*{4,}\d{4}|citizen/i)
+    // Blocks still shown for their area; the office breakdown is left out
+    expect(screen.getByRole('heading', { name: 'By category' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'By government office' })).not.toBeInTheDocument()
+    // Each piece of text on its own (textContent would glue neighbouring numbers together)
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+    const texts: string[] = []
+    while (walker.nextNode()) texts.push(walker.currentNode.textContent ?? '')
+    const contact = texts.filter((s) => /\d{10}|\*{4,}\d{4}|citizen/i.test(s.replace(/\s/g, '')))
+    expect(contact).toEqual([])
   })
 
   it('shows when the data was last updated', () => {

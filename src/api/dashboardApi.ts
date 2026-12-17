@@ -48,13 +48,83 @@ export interface NeedsAction {
   items: NeedsActionItem[]
 }
 
+/** India dates (YYYY-MM-DD), both included */
+export interface DateRange {
+  from: string
+  to: string
+}
+
+interface RangeOut extends DateRange {
+  days: number
+}
+
+export interface WardRow {
+  code: string
+  name: string | null
+  nameMr: string | null
+  openComplaints: number
+  overdueComplaints: number
+  /** Received in the selected range */
+  received: number
+  /** Received in the period of the same length just before it */
+  previousReceived: number
+}
+
+export interface WardAttention extends RangeOut {
+  previous: RangeOut
+  /** "area" for field staff (their own villages) */
+  scope: 'constituency' | 'area'
+  /** Field staff: wards in their area (1 means the block has nothing to compare) */
+  placeCount: number | null
+  items: WardRow[]
+}
+
+export interface TrendPoint {
+  date: string
+  received: number
+  resolved: number
+}
+
+export interface Trend extends RangeOut {
+  received: number
+  resolved: number
+  series: TrendPoint[]
+}
+
+export type BreakdownBy = 'category' | 'department'
+
+export interface BreakdownRow {
+  code: string
+  name: string
+  nameMr: string | null
+  received: number
+  openComplaints: number
+}
+
+export interface Breakdown extends RangeOut {
+  by: BreakdownBy
+  total: number
+  items: BreakdownRow[]
+  /** Everything after the top rows */
+  other: { received: number; groups: number }
+}
+
 export const dashboardService = {
   summary: () => apiClient.get<DashboardSummary>('/dashboard/summary'),
   needsAction: (limit = 5) => apiClient.get<NeedsAction>('/dashboard/needs-action', { limit }),
+  wards: (range: DateRange, limit = 5) =>
+    apiClient.get<WardAttention>('/dashboard/wards', { ...range, limit }),
+  trend: (range: DateRange) => apiClient.get<Trend>('/dashboard/trend', range),
+  breakdown: (by: BreakdownBy, range: DateRange, limit = 5) =>
+    apiClient.get<Breakdown>('/dashboard/breakdown', { ...range, by, limit }),
 }
 
 export const dashboardKeys = {
   all: ['dashboard'] as const,
   summary: ['dashboard', 'summary'] as const,
   needsAction: ['dashboard', 'needs-action'] as const,
+  // The date range is part of these keys, so changing it refetches only these blocks
+  wards: (range: DateRange) => ['dashboard', 'wards', range] as const,
+  trend: (range: DateRange) => ['dashboard', 'trend', range] as const,
+  breakdown: (by: BreakdownBy, range: DateRange) => ['dashboard', 'breakdown', by, range] as const,
 }
