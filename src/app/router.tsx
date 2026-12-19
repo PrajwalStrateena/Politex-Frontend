@@ -59,6 +59,16 @@ const PrivacyPage = lazy(() =>
   import('@/pages/privacy-page').then((m) => ({ default: m.PrivacyPage })),
 )
 
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const WorkDonePage = lazy(() =>
+  import('@/pages/work-done-page').then((m) => ({ default: m.WorkDonePage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const SuperDataPage = lazy(() =>
+  import('@/pages/super-data-page').then((m) => ({ default: m.SuperDataPage })),
+)
+
 const loading = <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
 
 const chatPage = (
@@ -121,6 +131,18 @@ const privacyPage = (
   </Suspense>
 )
 
+const workDonePage = (
+  <Suspense fallback={loading}>
+    <WorkDonePage />
+  </Suspense>
+)
+
+const superDataPage = (
+  <Suspense fallback={loading}>
+    <SuperDataPage />
+  </Suspense>
+)
+
 const mastersPage = (
   <Suspense fallback={loading}>
     <MastersPage />
@@ -150,6 +172,8 @@ export const router = createBrowserRouter([
       { path: 'wards/:wardCode', element: wardPage },
       { path: 'audit', element: auditPage },
       { path: 'privacy', element: privacyPage },
+      { path: 'work-done', element: workDonePage },
+      { path: 'super-data', element: superDataPage },
       { path: 'election-history', element: electionHistoryPage },
       // Off until a local or paid model is chosen for real citizen data (VITE_ENABLE_ASSISTANT)
       ...(env.VITE_ENABLE_ASSISTANT ? [{ path: 'assistant', element: chatPage }] : []),

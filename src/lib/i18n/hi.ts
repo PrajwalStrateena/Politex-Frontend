@@ -17,6 +17,8 @@ export const hi: Messages = {
   'nav.audit': 'ऑडिट लॉग',
   'nav.privacy': 'गोपनीयता',
   'nav.electionHistory': 'चुनाव इतिहास',
+  'nav.workDone': 'किए गए काम',
+  'nav.superData': 'सुपर डेटा',
   'nav.assistant': 'एआई सहायक',
   'nav.masters': 'मास्टर्स',
 

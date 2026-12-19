@@ -19,6 +19,8 @@ export const en = {
   'nav.audit': 'Audit log',
   'nav.privacy': 'Privacy',
   'nav.electionHistory': 'Election history',
+  'nav.workDone': 'Work done',
+  'nav.superData': 'Super Data',
   'nav.assistant': 'AI Assistant',
   'nav.masters': 'Masters',
 

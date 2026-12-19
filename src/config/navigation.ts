@@ -1,6 +1,7 @@
 import {
   BellRing,
   Building2,
+  HandHeart,
   Database,
   Flag,
   History,
@@ -13,6 +14,7 @@ import {
   ScrollText,
   ShieldCheck,
   Sparkles,
+  Star,
   Tags,
   Users,
   UsersRound,
@@ -68,6 +70,21 @@ export const mainNavigation: NavSection[] = [
         path: '/map',
         icon: Map,
         description: 'Wards coloured by open complaints; click one for its summary and complaints.',
+      },
+      {
+        label: 'Work done',
+        labelKey: 'nav.workDone',
+        path: '/work-done',
+        icon: HandHeart,
+        description:
+          'Help given to people (jobs, schemes, medical help…) with their contact and village.',
+      },
+      {
+        label: 'Super Data',
+        labelKey: 'nav.superData',
+        path: '/super-data',
+        icon: Star,
+        description: 'Everyone the office has helped, complaints and work done, ready to call.',
       },
       {
         label: 'Election history',
