@@ -1,3 +1,4 @@
+import type { Reference } from '@/api/referenceApi'
 import { alertKeys, type Alert } from '@/api/alertsApi'
 import type { Paginated } from '@/api/apiClient'
 import {
@@ -404,3 +405,43 @@ export const fullDashboardData: [readonly unknown[], unknown][] = [
   [dashboardKeys.breakdown('category', defaultRange), categoryBreakdown],
   [dashboardKeys.breakdown('department', defaultRange), departmentBreakdown],
 ]
+
+/** Reference lists as /api/reference returns them (the test setup loads them before every test) */
+export const reference: Reference = {
+  geoLevels: [
+    {
+      code: 'constituency',
+      label: 'Assembly constituency',
+      sortOrder: 1,
+      isWard: false,
+      children: ['tehsil', 'ulb', 'zp_group'],
+    },
+    { code: 'tehsil', label: 'Tehsil', sortOrder: 2, isWard: false, children: ['gp', 'village'] },
+    { code: 'ulb', label: 'Municipal Council', sortOrder: 2, isWard: true, children: ['prabhag'] },
+    { code: 'zp_group', label: 'ZP gat', sortOrder: 2, isWard: false, children: ['ps_gan'] },
+    { code: 'prabhag', label: 'Prabhag', sortOrder: 3, isWard: true, children: ['booth'] },
+    { code: 'ps_gan', label: 'PS gan', sortOrder: 3, isWard: false, children: ['gp'] },
+    { code: 'gp', label: 'Gram Panchayat', sortOrder: 4, isWard: true, children: ['village'] },
+    { code: 'village', label: 'Village', sortOrder: 5, isWard: true, children: ['booth'] },
+    { code: 'booth', label: 'Polling booth', sortOrder: 6, isWard: false, children: [] },
+  ],
+  permissions: [
+    { code: 'grievances.view', description: 'View complaints' },
+    { code: 'users.manage', description: 'Create staff accounts' },
+  ],
+  cadreDesignations: [{ name: 'Booth pramukh', nameMr: null }],
+  constituency: {
+    code: 'AC-217',
+    acNumber: 217,
+    name: 'Sangamner',
+    nameMr: 'संगमनेर',
+    district: 'Ahilyanagar',
+    state: 'Maharashtra',
+    lokSabha: 'Shirdi (SC)',
+    mlaName: 'Test MLA',
+    villages: 149,
+    councils: 1,
+    booths: 0,
+    centre: { lat: 19.47, lon: 74.25 },
+  },
+}

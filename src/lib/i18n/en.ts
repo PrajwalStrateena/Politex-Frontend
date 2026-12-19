@@ -15,6 +15,9 @@ export const en = {
   'nav.dashboard': 'Dashboard',
   'nav.grievances': 'Grievances',
   'nav.alerts': 'Alerts',
+  'nav.wardMap': 'Ward map',
+  'nav.audit': 'Audit log',
+  'nav.privacy': 'Privacy',
   'nav.electionHistory': 'Election history',
   'nav.assistant': 'AI Assistant',
   'nav.masters': 'Masters',
@@ -117,6 +120,9 @@ export const en = {
 
   // Date filter (wards, trend and breakdowns only)
   'range.label': 'Period',
+  'ward.label': 'Ward',
+  'ward.all': 'All wards',
+  'ward.applies': 'Applies to every number below.',
   'range.today': 'Today',
   'range.7d': '7 days',
   'range.30d': '30 days',

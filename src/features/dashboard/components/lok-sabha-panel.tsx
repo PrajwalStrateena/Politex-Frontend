@@ -3,8 +3,9 @@ import { cn } from '@/lib/utils'
 import { number, percent } from '@/lib/format'
 import { PartyTag, partyColor } from './party'
 import { QueryState } from './query-state'
+import { constituency } from '@/api/referenceApi'
 
-/** Shirdi Lok Sabha: latest result and its six assembly segments. */
+/** The Lok Sabha seat: latest result and its assembly segments. */
 export function LokSabhaPanel() {
   const elections = useElections('PC')
   const segments = useLokSabhaSegments()
@@ -62,7 +63,7 @@ export function LokSabhaPanel() {
                   key={s.acNumber}
                   className={cn(
                     'border-b last:border-0',
-                    s.acNumber === 217 && 'bg-accent/10 font-medium',
+                    s.acNumber === constituency()?.acNumber && 'bg-accent/10 font-medium',
                   )}
                 >
                   <td className="px-4 py-1.5 text-muted-foreground tabular-nums">{s.acNumber}</td>

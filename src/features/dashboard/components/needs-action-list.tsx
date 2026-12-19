@@ -5,6 +5,7 @@ import { useNow } from '@/hooks/use-now'
 import { number } from '@/lib/format'
 import { useLanguage, useT, type MessageKey } from '@/lib/i18n'
 import { NEEDS_ACTION_ROWS, useNeedsAction } from '../hooks/use-needs-action'
+import { useWardFilter, withWard } from '../hooks/use-ward-filter'
 import { topRows } from '../lib'
 import { Block, SkeletonRows } from './block'
 import { DueChip } from './due-chip'
@@ -12,6 +13,7 @@ import { DueChip } from './due-chip'
 /** Open complaints to act on today. A row opens the complaint; no citizen details are shown. */
 export function NeedsActionList({ className }: { className?: string }) {
   const t = useT()
+  const { ward } = useWardFilter()
   const { language } = useLanguage()
   const navigate = useNavigate()
   const now = useNow(60_000).getTime()
@@ -36,7 +38,7 @@ export function NeedsActionList({ className }: { className?: string }) {
       }
       footer={
         <Link
-          to="/grievances?status=open&sort=dueAt"
+          to={withWard('/grievances?status=open&sort=dueAt', ward)}
           className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
         >
           {t('needs.viewAll')} <ArrowRight className="size-3.5" aria-hidden />

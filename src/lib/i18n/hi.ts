@@ -13,6 +13,9 @@ export const hi: Messages = {
   'nav.dashboard': 'डैशबोर्ड',
   'nav.grievances': 'शिकायतें',
   'nav.alerts': 'अलर्ट',
+  'nav.wardMap': 'वार्ड नक्शा',
+  'nav.audit': 'ऑडिट लॉग',
+  'nav.privacy': 'गोपनीयता',
   'nav.electionHistory': 'चुनाव इतिहास',
   'nav.assistant': 'एआई सहायक',
   'nav.masters': 'मास्टर्स',
@@ -107,6 +110,12 @@ export const hi: Messages = {
   'alertsPage.page': 'पृष्ठ {page} / {pages}',
 
   'range.label': 'अवधि',
+
+  'ward.label': 'वार्ड',
+
+  'ward.all': 'सभी वार्ड',
+
+  'ward.applies': 'नीचे की हर संख्या पर लागू।',
   'range.today': 'आज',
   'range.7d': '7 दिन',
   'range.30d': '30 दिन',

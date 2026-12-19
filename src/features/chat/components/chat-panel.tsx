@@ -417,18 +417,25 @@ function EmptyState({ mode, description, constituency, onPick, disabled }: Empty
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       <ul className="grid w-full gap-2 sm:grid-cols-3">
-        {STARTERS[mode].map((question) => (
-          <li key={question}>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onPick(question)}
-              className="h-full w-full rounded-xl border bg-background p-3 text-left text-xs break-words hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {question}
-            </button>
-          </li>
-        ))}
+        {STARTERS[mode]
+          .map((q) =>
+            q.replace(
+              '{constituency}',
+              (constituency ?? '').replace(/^\d+ – /, '') || 'the constituency',
+            ),
+          )
+          .map((question) => (
+            <li key={question}>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onPick(question)}
+                className="h-full w-full rounded-xl border bg-background p-3 text-left text-xs break-words hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {question}
+              </button>
+            </li>
+          ))}
       </ul>
     </div>
   )

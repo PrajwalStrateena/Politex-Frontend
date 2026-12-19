@@ -166,6 +166,6 @@ export const useLokSabhaSegments = () =>
 export const useDashboardSummary = () =>
   useQuery({
     queryKey: dashboardKeys.summary,
-    queryFn: dashboardService.summary,
+    queryFn: () => dashboardService.summary(),
     refetchInterval: 60_000,
   })

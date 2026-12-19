@@ -46,6 +46,11 @@ const FIELDS: { key: ImportField; label: string; required?: boolean; help: strin
   { key: 'citizenMobile', label: 'Mobile', help: '+91, spaces, Marathi digits are fine' },
 ]
 
+/** Fields whose column can be typed in an old (non-Unicode) Marathi font */
+const TEXT_FIELDS: ImportField[] = ['description', 'citizenName', 'place', 'category']
+
+const LANGUAGE: Record<string, string> = { MR: 'Marathi', HI: 'Hindi', EN: 'English' }
+
 const ROW_STATUS: Record<
   RowStatus,
   { label: string; tone: StatusTone; icon: typeof CheckCircle2 }
@@ -333,6 +338,7 @@ function WizardSteps({
   const [step, setStep] = useState<1 | 2 | 3>(done ? 3 : detail.status === 'VALIDATED' ? 2 : 1)
   const [mapping, setMapping] = useState<ColumnMapping>(detail.mapping)
   const [defaults, setDefaults] = useState<ImportDefaults>(detail.defaults ?? {})
+  const [convert, setConvert] = useState<string[]>(detail.convert ?? [])
   const [checked, setChecked] = useState<CheckedImport | null>(
     detail.status === 'VALIDATED' && detail.rows ? (detail as CheckedImport) : null,
   )
@@ -343,7 +349,7 @@ function WizardSteps({
     try {
       const result = await preview.mutateAsync({
         id: detail.id,
-        input: { mapping, defaults, fixes },
+        input: { mapping, defaults, fixes, convert },
       })
       setChecked(result)
       setStep(2)
@@ -387,6 +393,8 @@ function WizardSteps({
           setMapping={setMapping}
           defaults={defaults}
           setDefaults={setDefaults}
+          convert={convert}
+          setConvert={setConvert}
           busy={preview.isPending}
           onNext={() => void runCheck({})}
         />
@@ -416,6 +424,8 @@ function MapStep({
   setMapping,
   defaults,
   setDefaults,
+  convert,
+  setConvert,
   busy,
   onNext,
 }: {
@@ -424,6 +434,8 @@ function MapStep({
   setMapping: (m: ColumnMapping) => void
   defaults: ImportDefaults
   setDefaults: (d: ImportDefaults) => void
+  convert: string[]
+  setConvert: (c: string[]) => void
   busy: boolean
   onNext: () => void
 }) {
@@ -432,12 +444,24 @@ function MapStep({
   const missing = FIELDS.filter((f) => f.required && !mapping[f.key])
   const sampleOf = (header: string | null | undefined) =>
     header
-      ? detail.sample
-          .map((r) => r[header])
-          .filter((v) => v !== null && v !== undefined && v !== '')
-          .slice(0, 3)
-          .map(String)
+      ? convert.includes(header) && detail.sampleConverted[header]
+        ? detail.sampleConverted[header]
+        : detail.sample
+            .map((r) => r[header])
+            .filter((v) => v !== null && v !== undefined && v !== '')
+            .slice(0, 3)
+            .map(String)
       : []
+  // Text columns in use whose sample has English letters: they may be Kruti Dev typed without its font
+  const fontColumns = [
+    ...new Set(
+      TEXT_FIELDS.map((f) => mapping[f]).filter(
+        (h): h is string => !!h && (!!detail.sampleConverted[h] || h in detail.legacyFonts),
+      ),
+    ),
+  ]
+  const toggleConvert = (header: string, on: boolean) =>
+    setConvert(on ? [...convert, header] : convert.filter((h) => h !== header))
 
   return (
     <>
@@ -486,6 +510,61 @@ function MapStep({
           })}
         </div>
       </Card>
+
+      {fontColumns.length > 0 && (
+        <Card title="Old Marathi fonts">
+          <p className="-mt-2 text-sm text-muted-foreground">
+            Registers typed in Kruti Dev look like English letters once the font is gone (“fdlku” is
+            किसान). Tick a column to convert it to Marathi.
+            {Object.keys(detail.legacyFonts).length > 0 &&
+              ' Politex ticked the columns that look typed in Kruti Dev.'}
+          </p>
+          <ul className="flex flex-col gap-2">
+            {fontColumns.map((h) => {
+              const font = detail.legacyFonts[h]
+              const raw = detail.sample
+                .map((r) => r[h])
+                .filter((v): v is string => typeof v === 'string' && v !== '')
+                .slice(0, 1)
+              const converted = detail.sampleConverted[h]?.slice(0, 1) ?? []
+              return (
+                <li key={h} className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+                  <label className="flex items-center gap-2 font-medium">
+                    <input
+                      type="checkbox"
+                      checked={convert.includes(h)}
+                      disabled={font === 'shreelipi'}
+                      onChange={(e) => toggleConvert(h, e.target.checked)}
+                      className="size-4 accent-primary"
+                    />
+                    {h}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {font === 'shreelipi'
+                        ? 'Shree-Lipi font: cannot convert yet'
+                        : font === 'krutidev'
+                          ? 'Typed in Kruti Dev'
+                          : 'Typed in English letters'}
+                    </span>
+                  </label>
+                  {raw.length > 0 && font !== 'shreelipi' && (
+                    <p className="truncate text-xs text-muted-foreground">
+                      <span className="font-mono">{raw[0]}</span>
+                      {converted.length > 0 && (
+                        <>
+                          {' → '}
+                          <span lang="mr" className="text-foreground">
+                            {converted[0]}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      )}
 
       <Card title="When a row does not say">
         <div className="grid gap-3 md:grid-cols-2">
@@ -745,6 +824,15 @@ function RowItem({
         <span className="font-mono text-xs text-muted-foreground">Line {row.line}</span>
         <StatusLabel {...s} className="text-xs font-medium" />
         <span className="text-xs text-muted-foreground">{istDateTime(row.receivedAt)}</span>
+        {row.languageCode && (
+          <span
+            className="rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground"
+            title="Language of the complaint text"
+          >
+            {LANGUAGE[row.languageCode] ?? row.languageCode}
+            {row.romanized ? ' in English letters' : ''}
+          </span>
+        )}
         {row.citizenName && <span className="text-xs">{row.citizenName}</span>}
         {row.citizenMobile && (
           <span className="font-mono text-xs text-muted-foreground">{row.citizenMobile}</span>
@@ -776,7 +864,18 @@ function RowItem({
         </label>
       </div>
       {row.description && (
-        <p className="line-clamp-2 text-sm" lang={row.languageCode === 'MR' ? 'mr' : undefined}>
+        <p
+          className="line-clamp-2 text-sm"
+          lang={
+            row.romanized
+              ? undefined
+              : row.languageCode === 'MR'
+                ? 'mr'
+                : row.languageCode === 'HI'
+                  ? 'hi'
+                  : undefined
+          }
+        >
           {row.description}
         </p>
       )}

@@ -13,6 +13,9 @@ export const mr: Messages = {
   'nav.dashboard': 'डॅशबोर्ड',
   'nav.grievances': 'तक्रारी',
   'nav.alerts': 'सूचना',
+  'nav.wardMap': 'प्रभाग नकाशा',
+  'nav.audit': 'ऑडिट नोंद',
+  'nav.privacy': 'गोपनीयता',
   'nav.electionHistory': 'निवडणूक इतिहास',
   'nav.assistant': 'एआय सहाय्यक',
   'nav.masters': 'मास्टर्स',
@@ -108,6 +111,12 @@ export const mr: Messages = {
   'alertsPage.page': 'पान {page} / {pages}',
 
   'range.label': 'कालावधी',
+
+  'ward.label': 'प्रभाग / गाव',
+
+  'ward.all': 'सर्व प्रभाग',
+
+  'ward.applies': 'खालील प्रत्येक आकड्याला लागू.',
   'range.today': 'आज',
   'range.7d': '7 दिवस',
   'range.30d': '30 दिवस',

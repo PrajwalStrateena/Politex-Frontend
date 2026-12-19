@@ -14,6 +14,7 @@ import { useAuthMutations, useMe } from '@/api/authApi'
 import { Button } from '@/components/ui/button'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
 import { cn } from '@/lib/utils'
+import { usePublicProfile } from '@/api/referenceApi'
 
 const POINTS = [
   {
@@ -21,12 +22,21 @@ const POINTS = [
     text: 'Every complaint tracked by ward, with a due date and a timeline',
   },
   { icon: BellRing, text: 'Alerts when complaints rise in a village or go past their due date' },
-  { icon: MapPinned, text: 'Sangamner’s 149 villages, offices and election history in one place' },
 ]
 
 /** /login — staff sign-in. Comes back to ?next= afterwards. */
 export function LoginPage() {
   const id = useId()
+  const profile = usePublicProfile()
+  const points = profile.data?.villages
+    ? [
+        ...POINTS,
+        {
+          icon: MapPinned,
+          text: `${profile.data.name}’s ${profile.data.villages} villages, offices and election history in one place`,
+        },
+      ]
+    : POINTS
   const me = useMe()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -76,19 +86,22 @@ export function LoginPage() {
         </div>
         <div className="relative flex max-w-lg flex-col gap-6">
           <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-accent/20 px-3 py-1 text-xs font-semibold text-accent ring-1 ring-accent/40">
-            <Landmark className="size-3.5" aria-hidden /> Assembly constituency 217
+            <Landmark className="size-3.5" aria-hidden /> Assembly constituency{' '}
+            {profile.data?.acNumber ?? ''}
           </p>
           <h1 className="text-4xl leading-tight font-bold tracking-tight">
-            Sangamner{' '}
-            <span lang="mr" className="text-accent">
-              संगमनेर
-            </span>
+            {profile.data?.name ?? 'POLITEX'}{' '}
+            {profile.data?.nameMr && (
+              <span lang="mr" className="text-accent">
+                {profile.data.nameMr}
+              </span>
+            )}
             <span className="mt-2 block text-2xl font-semibold opacity-90">
               Citizens’ complaints, followed through.
             </span>
           </h1>
           <ul className="flex flex-col gap-3">
-            {POINTS.map(({ icon: Icon, text }) => (
+            {points.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-start gap-3 text-sm opacity-90">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-hero-foreground/10 ring-1 ring-hero-foreground/15">
                   <Icon className="size-4 text-accent" aria-hidden />

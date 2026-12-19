@@ -1,4 +1,5 @@
 import type { MasterConfig } from '../types'
+import { alertRule } from './alert-rule'
 import { cadre } from './cadre'
 import { category } from './category'
 import { constituency } from './constituency'
@@ -22,6 +23,7 @@ export const masters: MasterConfig[] = [
   role,
   cadre,
   language,
+  alertRule,
 ]
 
 export function getMaster(key: string | undefined) {

@@ -26,29 +26,7 @@ export interface MasterRecord {
 export type GeoLevel =
   'constituency' | 'tehsil' | 'zp_group' | 'ps_gan' | 'gp' | 'village' | 'ulb' | 'prabhag' | 'booth'
 
-/** Which level may sit under which. Rural: tehsil or ZP gat > … > village > booth. Urban: council > prabhag > booth. */
-export const GEO_LEVELS: Record<GeoLevel, { label: string; children: GeoLevel[] }> = {
-  constituency: { label: 'Assembly constituency', children: ['tehsil', 'zp_group', 'ulb'] },
-  tehsil: { label: 'Tehsil', children: ['gp', 'village'] },
-  zp_group: { label: 'ZP gat', children: ['ps_gan'] },
-  ps_gan: { label: 'PS gan', children: ['gp'] },
-  gp: { label: 'Gram Panchayat', children: ['village'] },
-  village: { label: 'Village', children: ['booth'] },
-  ulb: { label: 'Municipal Council', children: ['prabhag'] },
-  prabhag: { label: 'Prabhag', children: ['booth'] },
-  booth: { label: 'Polling booth', children: [] },
-}
-
-export const PERMISSIONS = [
-  'masters.manage',
-  'users.manage',
-  'grievances.view',
-  'grievances.assign',
-  'grievances.close',
-  'cadre.manage',
-  'reports.view',
-  'pii.reveal',
-]
+// Geography levels (and which may sit under which) and permissions come from the database: see referenceApi.ts
 
 export interface GeoNode extends MasterRecord {
   name: LocalName

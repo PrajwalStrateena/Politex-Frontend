@@ -13,6 +13,7 @@ import type { AlertSeverity } from '@/api/alertsApi'
 import type { DashboardSummary, NeedsActionItem } from '@/api/dashboardApi'
 import type { StatusTone } from '@/components/ui/status-label'
 import type { MessageKey } from '@/lib/i18n'
+import { withWard } from './hooks/use-ward-filter'
 import { NEEDS_ACTION_ROWS } from './hooks/use-needs-action'
 
 // Rules shared by the dashboard blocks (kept apart from the components so fast refresh works)
@@ -35,13 +36,14 @@ export interface Kpi {
  * so the number on a tile equals the rows it opens.
  */
 export function kpis(s: DashboardSummary): Kpi[] {
+  const ward = s.ward ?? undefined
   return [
     {
       key: 'open',
       label: 'kpi.open',
       hint: 'kpi.openHint',
       value: s.openComplaints,
-      to: '/grievances?status=open',
+      to: withWard('/grievances?status=open', ward),
       icon: Inbox,
       tone: 'neutral',
     },
@@ -50,7 +52,7 @@ export function kpis(s: DashboardSummary): Kpi[] {
       label: 'kpi.overdue',
       hint: 'kpi.overdueHint',
       value: s.overdueComplaints,
-      to: '/grievances?status=open&overdue=1',
+      to: withWard('/grievances?status=open&overdue=1', ward),
       icon: Clock,
       tone: s.overdueComplaints > 0 ? 'critical' : 'neutral',
     },
@@ -59,7 +61,7 @@ export function kpis(s: DashboardSummary): Kpi[] {
       label: 'kpi.newToday',
       hint: 'kpi.newTodayHint',
       value: s.newToday,
-      to: `/grievances?status=all&from=${s.today}&to=${s.today}&sort=-receivedAt`,
+      to: withWard(`/grievances?status=all&from=${s.today}&to=${s.today}&sort=-receivedAt`, ward),
       icon: MessageSquarePlus,
       tone: 'neutral',
     },
@@ -68,7 +70,10 @@ export function kpis(s: DashboardSummary): Kpi[] {
       label: 'kpi.resolvedWeek',
       hint: 'kpi.resolvedWeekHint',
       value: s.resolvedThisWeek,
-      to: `/grievances?status=all&resolvedFrom=${s.weekStart}&resolvedTo=${s.today}&sort=-updatedAt`,
+      to: withWard(
+        `/grievances?status=all&resolvedFrom=${s.weekStart}&resolvedTo=${s.today}&sort=-updatedAt`,
+        ward,
+      ),
       icon: CircleCheck,
       tone: s.resolvedThisWeek > 0 ? 'good' : 'neutral',
     },
@@ -77,7 +82,7 @@ export function kpis(s: DashboardSummary): Kpi[] {
       label: 'kpi.unseenAlerts',
       hint: 'kpi.unseenAlertsHint',
       value: s.unseenAlerts,
-      to: '/alerts?status=unseen',
+      to: withWard('/alerts?status=unseen', ward),
       icon: BellRing,
       tone: s.unseenAlerts > 0 ? 'warning' : 'neutral',
     },

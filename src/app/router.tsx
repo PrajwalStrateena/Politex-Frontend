@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { RequireAuth } from '@/features/auth'
+import { ReferenceGate } from '@/features/auth/components/reference-gate'
 import { LoginPage } from '@/pages/login-page'
 import { env } from '@/lib/env'
 import { DashboardPage } from '@/pages/dashboard-page'
@@ -42,6 +43,22 @@ const AlertsPage = lazy(() =>
   import('@/pages/alerts-page').then((m) => ({ default: m.AlertsPage })),
 )
 
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const WardMapPage = lazy(() =>
+  import('@/pages/ward-map-page').then((m) => ({ default: m.WardMapPage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const WardPage = lazy(() => import('@/pages/ward-page').then((m) => ({ default: m.WardPage })))
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const AuditPage = lazy(() => import('@/pages/audit-page').then((m) => ({ default: m.AuditPage })))
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const PrivacyPage = lazy(() =>
+  import('@/pages/privacy-page').then((m) => ({ default: m.PrivacyPage })),
+)
+
 const loading = <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
 
 const chatPage = (
@@ -80,6 +97,30 @@ const alertsPage = (
   </Suspense>
 )
 
+const wardMapPage = (
+  <Suspense fallback={loading}>
+    <WardMapPage />
+  </Suspense>
+)
+
+const wardPage = (
+  <Suspense fallback={loading}>
+    <WardPage />
+  </Suspense>
+)
+
+const auditPage = (
+  <Suspense fallback={loading}>
+    <AuditPage />
+  </Suspense>
+)
+
+const privacyPage = (
+  <Suspense fallback={loading}>
+    <PrivacyPage />
+  </Suspense>
+)
+
 const mastersPage = (
   <Suspense fallback={loading}>
     <MastersPage />
@@ -93,7 +134,9 @@ export const router = createBrowserRouter([
     // Every page except /login needs a signed-in user
     element: (
       <RequireAuth>
-        <AppLayout />
+        <ReferenceGate>
+          <AppLayout />
+        </ReferenceGate>
       </RequireAuth>
     ),
     errorElement: <ErrorPage />,
@@ -103,6 +146,10 @@ export const router = createBrowserRouter([
       { path: 'grievances/import', element: importPage },
       { path: 'grievances/:ticket', element: complaintPage },
       { path: 'alerts', element: alertsPage },
+      { path: 'map', element: wardMapPage },
+      { path: 'wards/:wardCode', element: wardPage },
+      { path: 'audit', element: auditPage },
+      { path: 'privacy', element: privacyPage },
       { path: 'election-history', element: electionHistoryPage },
       // Off until a local or paid model is chosen for real citizen data (VITE_ENABLE_ASSISTANT)
       ...(env.VITE_ENABLE_ASSISTANT ? [{ path: 'assistant', element: chatPage }] : []),

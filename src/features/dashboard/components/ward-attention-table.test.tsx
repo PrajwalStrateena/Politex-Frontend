@@ -29,17 +29,17 @@ describe('WardAttentionTable', () => {
     expect(within(sakur!).getByText('No change')).toBeInTheDocument()
   })
 
-  it('opens the ward’s open complaints from a row', async () => {
+  it('opens the ward summary from a row', async () => {
     const { router } = renderPage(<WardAttentionTable />, {
       data: [[key, wardAttention()]],
-      routes: [{ path: '/grievances', element: <p>list</p> }],
+      routes: [{ path: '/wards/:wardCode', element: <p>ward</p> }],
     })
     expect(screen.getByRole('link', { name: 'Jorvee' })).toHaveAttribute(
       'href',
-      '/grievances?status=open&ward=VIL-JORVEE',
+      '/wards/VIL-JORVEE',
     )
     await userEvent.click(screen.getAllByRole('row')[1]!)
-    expect(router.state.location.search).toBe('?status=open&ward=VIL-ASHVI-KD')
+    expect(router.state.location.pathname).toBe('/wards/VIL-ASHVI-KD')
   })
 
   it('becomes "My villages" for field staff with several villages', () => {

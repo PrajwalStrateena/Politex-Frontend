@@ -48,6 +48,7 @@ function Bars({ data }: { data: Breakdown }) {
               to={grievancesLink({
                 status: 'all',
                 [data.by]: item.code,
+                ward: data.ward ?? undefined,
                 from: data.from,
                 to: data.to,
                 sort: '-receivedAt',

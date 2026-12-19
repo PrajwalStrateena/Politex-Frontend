@@ -22,6 +22,8 @@ export interface DashboardSummary {
   weekStart: string
   /** Field staff: their area; null for constituency-wide users */
   areaName: string | null
+  /** The ward filter the numbers were counted for, or null for every ward */
+  ward?: string | null
 }
 
 export interface NeedsActionItem {
@@ -56,7 +58,12 @@ export interface DateRange {
 
 interface RangeOut extends DateRange {
   days: number
+  /** The ward filter the numbers were counted for, or null for every ward */
+  ward?: string | null
 }
+
+/** Dates plus the optional ward filter */
+export type DashboardFilter = DateRange & { ward?: string }
 
 export interface WardRow {
   code: string
@@ -109,13 +116,34 @@ export interface Breakdown extends RangeOut {
   other: { received: number; groups: number }
 }
 
+export interface MapWard {
+  code: string
+  name: string
+  nameMr: string | null
+  level: string
+  /** Point, when known (Masters > Geography) */
+  lat: number | null
+  lon: number | null
+  /** GeoJSON boundary, once the boundary files are loaded */
+  boundary: string | null
+  openComplaints: number
+  overdueComplaints: number
+  received: number
+}
+
+export interface WardMap extends RangeOut {
+  items: MapWard[]
+}
+
 export const dashboardService = {
-  summary: () => apiClient.get<DashboardSummary>('/dashboard/summary'),
-  needsAction: (limit = 5) => apiClient.get<NeedsAction>('/dashboard/needs-action', { limit }),
-  wards: (range: DateRange, limit = 5) =>
+  summary: (ward?: string) => apiClient.get<DashboardSummary>('/dashboard/summary', { ward }),
+  needsAction: (limit = 5, ward?: string) =>
+    apiClient.get<NeedsAction>('/dashboard/needs-action', { limit, ward }),
+  wards: (range: DashboardFilter, limit = 5) =>
     apiClient.get<WardAttention>('/dashboard/wards', { ...range, limit }),
-  trend: (range: DateRange) => apiClient.get<Trend>('/dashboard/trend', range),
-  breakdown: (by: BreakdownBy, range: DateRange, limit = 5) =>
+  trend: (range: DashboardFilter) => apiClient.get<Trend>('/dashboard/trend', range),
+  map: (range: DateRange) => apiClient.get<WardMap>('/dashboard/map', range),
+  breakdown: (by: BreakdownBy, range: DashboardFilter, limit = 5) =>
     apiClient.get<Breakdown>('/dashboard/breakdown', { ...range, by, limit }),
 }
 
@@ -123,8 +151,10 @@ export const dashboardKeys = {
   all: ['dashboard'] as const,
   summary: ['dashboard', 'summary'] as const,
   needsAction: ['dashboard', 'needs-action'] as const,
-  // The date range is part of these keys, so changing it refetches only these blocks
-  wards: (range: DateRange) => ['dashboard', 'wards', range] as const,
-  trend: (range: DateRange) => ['dashboard', 'trend', range] as const,
-  breakdown: (by: BreakdownBy, range: DateRange) => ['dashboard', 'breakdown', by, range] as const,
+  // The date range (and ward) is part of these keys, so changing it refetches only these blocks
+  wards: (range: DashboardFilter) => ['dashboard', 'wards', range] as const,
+  trend: (range: DashboardFilter) => ['dashboard', 'trend', range] as const,
+  map: (range: DateRange) => ['dashboard', 'map', range] as const,
+  breakdown: (by: BreakdownBy, range: DashboardFilter) =>
+    ['dashboard', 'breakdown', by, range] as const,
 }

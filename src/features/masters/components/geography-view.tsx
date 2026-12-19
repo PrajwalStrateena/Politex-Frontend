@@ -1,9 +1,9 @@
 import { ArrowRightLeft, ChevronDown, ChevronRight, Pencil, Plus, Search } from 'lucide-react'
 import { useId, useState, type KeyboardEvent } from 'react'
+import { geoLevelChildren, geoLevelLabel, geoLevelParents } from '@/api/referenceApi'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import {
-  GEO_LEVELS,
   useGeoChildren,
   useGeoPath,
   useGeoSearch,
@@ -27,7 +27,7 @@ type GeoDialog =
   | { kind: 'edit'; node: MasterRecord }
   | { kind: 'move'; node: MasterRecord }
 
-const levelLabel = (level: unknown) => GEO_LEVELS[level as GeoLevel]?.label ?? String(level)
+const levelLabel = (level: unknown) => geoLevelLabel(level)
 const plural = (label: string) => (label.endsWith('y') ? `${label.slice(0, -1)}ies` : `${label}s`)
 
 /** Tree on the left, the selected node's details and a grid of its children on the right. */
@@ -37,7 +37,7 @@ export function GeographyView({ config }: { config: MasterConfig }) {
   const selectedId = params.get('node') ?? roots.data?.[0]?.id ?? null
   const path = useGeoPath(selectedId)
   const node = path.data?.at(-1)
-  const childLevels = node ? GEO_LEVELS[node.level].children : []
+  const childLevels = (node ? geoLevelChildren(node.level) : []) as GeoLevel[]
 
   const [search, setSearch] = useState('')
   const [dialog, setDialog] = useState<GeoDialog | null>(null)
@@ -475,9 +475,7 @@ function TreeSearch({
 function MoveDialog({ node, onClose }: { node: MasterRecord; onClose: () => void }) {
   const levelId = useId()
   const selectId = useId()
-  const parentLevels = (Object.keys(GEO_LEVELS) as GeoLevel[]).filter((level) =>
-    GEO_LEVELS[level].children.includes(node.level as GeoLevel),
-  )
+  const parentLevels = geoLevelParents(node.level) as GeoLevel[]
   const [parentLevel, setParentLevel] = useState(parentLevels[0])
   const options = useMasterOptions(
     'geography',

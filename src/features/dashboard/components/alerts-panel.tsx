@@ -9,12 +9,14 @@ import { useNow } from '@/hooks/use-now'
 import { number } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { useAlertsPanel } from '../hooks/use-alerts'
+import { useWardFilter, withWard } from '../hooks/use-ward-filter'
 import { duration, SEVERITY } from '../lib'
 import { Block, SkeletonRows } from './block'
 
 /** The 3 newest unseen alerts. Marking one seen moves it off the panel (it stays on /alerts). */
 export function AlertsPanel({ className }: { className?: string }) {
   const t = useT()
+  const { ward } = useWardFilter()
   const query = useAlertsPanel()
   const total = query.data?.total ?? 0
 
@@ -39,7 +41,7 @@ export function AlertsPanel({ className }: { className?: string }) {
       }
       footer={
         <Link
-          to="/alerts"
+          to={withWard('/alerts', ward)}
           className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
         >
           {t('alerts.viewAll')} <ArrowRight className="size-3.5" aria-hidden />

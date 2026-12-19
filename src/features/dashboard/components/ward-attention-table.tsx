@@ -6,7 +6,7 @@ import { useLanguage, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useDateRange } from '../hooks/use-date-range'
 import { useWardAttention, WARD_ROWS } from '../hooks/use-ward-attention'
-import { grievancesLink, wardChange } from '../lib'
+import { wardChange } from '../lib'
 import { Block, SkeletonRows } from './block'
 
 /**
@@ -72,7 +72,7 @@ function WardRows({ data }: { data: WardAttention }) {
         <tbody>
           {data.items.map((w) => {
             const name = (language === 'mr' && w.nameMr) || w.name || w.code
-            const to = grievancesLink({ status: 'open', ward: w.code })
+            const to = `/wards/${encodeURIComponent(w.code)}`
             return (
               <tr
                 key={w.code}

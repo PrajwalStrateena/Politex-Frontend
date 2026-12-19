@@ -27,11 +27,9 @@ import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import {
   fetchAllMasterRows,
-  GEO_LEVELS,
   useMasterList,
   useMasterMutations,
   useMasterOptions,
-  type GeoLevel,
   type ListParams,
   type LocalName,
   type MasterRecord,
@@ -39,6 +37,8 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
+import { auditService } from '@/api/privacyApi'
+import { geoLevelLabel } from '@/api/referenceApi'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { maskValue } from '@/lib/format'
 import { cn, readPath } from '@/lib/utils'
@@ -140,7 +140,7 @@ function exportValues(column: MasterColumn, row: MasterRecord): unknown[] {
     case 'yesNo':
       return [value ? 'Yes' : 'No']
     case 'geoLevel':
-      return [GEO_LEVELS[value as GeoLevel]?.label ?? value]
+      return [geoLevelLabel(value)]
     default:
       return [value]
   }
@@ -338,6 +338,10 @@ export function MasterTable({
         `${config.key}-${new Date().toISOString().slice(0, 10)}.csv`,
         toCsv([header, ...body]),
       )
+      // CSV files leave the system: record who exported what
+      void auditService
+        .recordExport(`masters/${config.key}`, all.length, filterSummary(params))
+        .catch(() => {})
       toast.success(`Exported ${all.length} rows`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Export failed')
@@ -1038,4 +1042,13 @@ function RowActions({ actions, name }: { actions: RowAction[]; name: string }) {
       ))}
     </div>
   )
+}
+
+/** search and filters of an export, for the audit log (e.g. "search: patil; role: OPERATOR") */
+function filterSummary(params: { search?: string; filters?: Record<string, string> }) {
+  const parts = [
+    ...(params.search ? [`search: ${params.search}`] : []),
+    ...Object.entries(params.filters ?? {}).map(([k, v]) => `${k}: ${v}`),
+  ]
+  return parts.join('; ').slice(0, 300) || undefined
 }

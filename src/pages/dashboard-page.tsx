@@ -11,12 +11,15 @@ import {
   SittingMlaLine,
   TrendChartCard,
   WardAttentionTable,
+  WardFilter,
 } from '@/features/dashboard'
 import { useBreakdownsHidden } from '@/features/dashboard/hooks/use-breakdowns-hidden'
 import { useDashboardSummary } from '@/features/dashboard/hooks/use-dashboard-summary'
 import { useLastUpdated } from '@/features/dashboard/hooks/use-last-updated'
+import { useWardFilter } from '@/features/dashboard/hooks/use-ward-filter'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { constituency } from '@/api/referenceApi'
 
 const time = new Intl.DateTimeFormat('en-IN', {
   hour: '2-digit',
@@ -35,7 +38,9 @@ export function DashboardPage() {
   const summary = useDashboardSummary()
   const updated = useLastUpdated()
   const role = me.data?.role
-  const noComplaints = summary.data?.totalComplaints === 0
+  const { ward } = useWardFilter()
+  // Nothing logged yet at all (a ward with no complaints still shows the blocks, at zero)
+  const noComplaints = summary.data?.totalComplaints === 0 && !ward
   // Field staff see their own area; a breakdown by government office says little about one area
   const areaOnly = Boolean(me.data?.geoScope)
   const operator = role === 'OPERATOR'
@@ -65,7 +70,7 @@ export function DashboardPage() {
             <h1 className="text-2xl font-bold tracking-tight">{t('dashboard.title')}</h1>
             <p className="text-sm text-muted-foreground">
               {t('dashboard.subtitle', {
-                area: summary.data?.areaName ?? me.data?.geoScopeName ?? 'Sangamner',
+                area: summary.data?.areaName ?? me.data?.geoScopeName ?? constituency()?.name ?? '',
               })}
             </p>
           </div>
@@ -76,7 +81,12 @@ export function DashboardPage() {
               {t('dashboard.updated', { time: time.format(updated) })}
             </p>
           )}
-          {!noComplaints && <DateRangeFilter />}
+          {!noComplaints && (
+            <div className="flex flex-wrap items-start gap-3 sm:justify-end">
+              <WardFilter />
+              <DateRangeFilter />
+            </div>
+          )}
         </div>
       </div>
 

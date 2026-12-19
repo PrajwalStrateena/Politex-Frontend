@@ -10,8 +10,9 @@ import {
   ResultTable,
 } from '@/features/dashboard'
 import { useT } from '@/lib/i18n'
+import { constituency } from '@/api/referenceApi'
 
-/** Sangamner assembly and Shirdi Lok Sabha results since 1957 (moved off the dashboard). */
+/** The constituency's assembly and Lok Sabha results (moved off the dashboard). */
 export function ElectionHistoryPage() {
   const t = useT()
   const profile = useConstituency()
@@ -55,7 +56,9 @@ export function ElectionHistoryPage() {
         <Panel title={t('elections.history')} className="xl:col-span-2">
           <ElectionHistory />
         </Panel>
-        <Panel title={t('elections.lokSabha', { name: p?.lokSabha ?? 'Shirdi' })}>
+        <Panel
+          title={t('elections.lokSabha', { name: p?.lokSabha ?? constituency()?.lokSabha ?? '' })}
+        >
           <LokSabhaPanel />
         </Panel>
       </div>

@@ -37,6 +37,8 @@ export interface Alert {
 export interface AlertListParams {
   status: AlertStatus
   rule?: string
+  /** Ward code: alerts about that ward or a complaint in it */
+  ward?: string
   /** YYYY-MM-DD, India time, on when the alert was raised */
   from?: string
   to?: string

@@ -36,6 +36,7 @@ export function AlertsPage() {
   const list = useAlerts({
     status,
     rule: get('rule') || undefined,
+    ward: get('ward') || undefined,
     from: get('from') || undefined,
     to: get('to') || undefined,
     page,

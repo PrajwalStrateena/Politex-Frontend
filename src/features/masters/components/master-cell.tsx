@@ -9,7 +9,8 @@ import {
   EyeOff,
 } from 'lucide-react'
 import { useState } from 'react'
-import { GEO_LEVELS, type GeoLevel, type LocalName, type MasterRecord } from '@/api/mastersApi'
+import { type LocalName, type MasterRecord } from '@/api/mastersApi'
+import { geoLevelLabel } from '@/api/referenceApi'
 import { StatusLabel, type StatusTone } from '@/components/ui/status-label'
 import { maskValue } from '@/lib/format'
 import { cn, readPath } from '@/lib/utils'
@@ -121,11 +122,7 @@ export function MasterCell({ column, row }: { column: MasterColumn; row: MasterR
     case 'number':
       return <span className="tabular-nums">{typeof value === 'number' ? value : '—'}</span>
     case 'geoLevel':
-      return (
-        <span className="whitespace-nowrap">
-          {GEO_LEVELS[value as GeoLevel]?.label ?? String(value ?? '—')}
-        </span>
-      )
+      return <span className="whitespace-nowrap">{geoLevelLabel(value)}</span>
     default:
       return value === undefined || value === null || value === '' ? (
         empty

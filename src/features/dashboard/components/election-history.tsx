@@ -6,7 +6,7 @@ import { QueryState } from './query-state'
 
 const yearOnly = (d: Date) => String(d.getFullYear())
 
-/** Sangamner assembly results by year: turnout and the winner's share, then a table. */
+/** The constituency's assembly results by year: turnout and the winner's share, then a table. */
 export function ElectionHistory() {
   const query = useElections('AC')
   return (
@@ -29,7 +29,7 @@ export function ElectionHistory() {
                 { key: 'turnout', label: 'Turnout', color: 'var(--color-series-1)' },
                 { key: 'winner', label: "Winner's vote share", color: 'var(--color-series-2)' },
               ]}
-              ariaLabel="Turnout and winner's vote share in Sangamner assembly elections, 1962 to 2024"
+              ariaLabel="Turnout and winner's vote share in the constituency's assembly elections, by year"
               height={220}
               yStep={10}
               formatValue={(v) => `${v.toFixed(1)}%`}

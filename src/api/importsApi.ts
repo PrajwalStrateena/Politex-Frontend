@@ -45,15 +45,23 @@ export interface ImportBatch extends ImportSummary {
   headers: string[]
   mapping: ColumnMapping
   defaults: ImportDefaults
-  /** E.g. the CSV was not UTF-8 */
+  /** E.g. the CSV was not UTF-8, or a column is typed in Shree-Lipi */
   warning: string | null
+  /** Columns typed in a legacy (non-Unicode) font: from the Excel font, or guessed for CSV */
+  legacyFonts: Record<string, LegacyFont>
+  /** Column headings converted from Kruti Dev to Unicode */
+  convert: string[]
 }
+
+export type LegacyFont = 'krutidev' | 'shreelipi'
 
 export interface ImportRow {
   line: number
   status: RowStatus
   description?: string
   languageCode?: string
+  /** Marathi / Hindi typed in English letters */
+  romanized?: boolean
   /** India time, YYYY-MM-DDTHH:mm */
   receivedAt?: string | null
   citizenName?: string | null
@@ -82,6 +90,8 @@ export type RowCounts = Record<RowStatus, number>
 
 export interface UploadedImport extends ImportBatch {
   sample: Record<string, unknown>[]
+  /** The sample values of each column with English letters, as they read converted from Kruti Dev */
+  sampleConverted: Record<string, string[]>
   fields: Record<ImportField, string>
 }
 
@@ -96,6 +106,7 @@ export interface PreviewInput {
   mapping: ColumnMapping
   defaults: ImportDefaults
   fixes: Record<number, RowFix>
+  convert: string[]
 }
 
 // ---------------------------------------------------------------------------

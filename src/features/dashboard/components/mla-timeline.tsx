@@ -20,7 +20,7 @@ function tenures(rows: Representative[]): Tenure[] {
   return out.reverse()
 }
 
-/** Sangamner's MLAs as a timeline, newest first; the sitting MLA is highlighted. */
+/** The constituency's MLAs as a timeline, newest first; the sitting MLA is highlighted. */
 export function MlaTimeline() {
   const query = useRepresentatives('MLA')
   return (

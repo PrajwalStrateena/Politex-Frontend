@@ -1,15 +1,7 @@
 import { z } from 'zod'
+import { cadreDesignations } from '@/api/referenceApi'
 import { defineMaster } from '../types'
 import { columns, fields, fieldSchemas, toOptions } from './shared'
-
-const cadreDesignations = [
-  'ZP gat pramukh',
-  'PS gan pramukh',
-  'Village pramukh',
-  'Prabhag pramukh',
-  'Booth pramukh',
-  'Volunteer',
-]
 
 export const cadre = defineMaster({
   key: 'cadre',
@@ -23,7 +15,11 @@ export const cadre = defineMaster({
     {
       key: 'designation',
       header: 'Responsibility',
-      filter: { options: toOptions(cadreDesignations) },
+      filter: {
+        get options() {
+          return toOptions(cadreDesignations())
+        },
+      },
     },
     {
       key: 'zpGroupName',
@@ -43,7 +39,9 @@ export const cadre = defineMaster({
       name: 'designation',
       label: 'Responsibility',
       type: 'select',
-      options: toOptions(cadreDesignations),
+      get options() {
+        return toOptions(cadreDesignations())
+      },
       required: true,
     },
     {

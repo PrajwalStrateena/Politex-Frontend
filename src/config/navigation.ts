@@ -4,10 +4,13 @@ import {
   Database,
   Flag,
   History,
+  Lock,
+  Map,
   Languages,
   LayoutDashboard,
   MapPinned,
   MessageSquareText,
+  ScrollText,
   ShieldCheck,
   Sparkles,
   Tags,
@@ -60,11 +63,19 @@ export const mainNavigation: NavSection[] = [
         description: 'Rising complaint counts, overdue and stale complaints, raised every hour.',
       },
       {
+        label: 'Ward map',
+        labelKey: 'nav.wardMap',
+        path: '/map',
+        icon: Map,
+        description: 'Wards coloured by open complaints; click one for its summary and complaints.',
+      },
+      {
         label: 'Election history',
         labelKey: 'nav.electionHistory',
         path: '/election-history',
         icon: History,
-        description: 'Sangamner assembly and Shirdi Lok Sabha results since 1957.',
+        description:
+          'Assembly and Lok Sabha results for the constituency, from the Election Commission.',
       },
       ...(env.VITE_ENABLE_ASSISTANT
         ? [
@@ -102,7 +113,23 @@ export const mainNavigation: NavSection[] = [
           { label: 'Roles', path: '/masters/role', icon: ShieldCheck },
           { label: 'Cadre (karyakarta)', path: '/masters/cadre', icon: UsersRound },
           { label: 'Languages', path: '/masters/language', icon: Languages },
+          { label: 'Alert rules', path: '/masters/alertRule', icon: BellRing },
         ],
+      },
+      {
+        label: 'Audit log',
+        labelKey: 'nav.audit',
+        path: '/audit',
+        icon: ScrollText,
+        description: 'Every change, export, contact reveal and sign-in, with who and when.',
+      },
+      {
+        label: 'Privacy',
+        labelKey: 'nav.privacy',
+        path: '/privacy',
+        icon: Lock,
+        description:
+          'Privacy contact, how long citizen details are kept, deleting them on request.',
       },
     ],
   },

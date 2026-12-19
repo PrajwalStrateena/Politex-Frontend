@@ -1,22 +1,42 @@
 import { z } from 'zod'
-import { GEO_LEVELS, type GeoLevel } from '@/api/mastersApi'
+import { geoLevels } from '@/api/referenceApi'
 import { defineMaster } from '../types'
 import { columns, fields, fieldSchemas, nameImport } from './shared'
 
-const levels = Object.keys(GEO_LEVELS) as [GeoLevel, ...GeoLevel[]]
-const levelOptions = levels.map((level) => ({ value: level, label: GEO_LEVELS[level].label }))
+/** Levels from the database (dbo.geo_level), read when the screen draws */
+const levelOptions = () => geoLevels().map((l) => ({ value: l.code, label: l.label }))
+
+/** Decimal degrees inside India; empty means not placed yet */
+const coordinate = (label: string, min: number, max: number) =>
+  z.preprocess(
+    (v) => (v === '' || v === null ? undefined : v),
+    z.coerce
+      .number({ error: `${label} must be a number like 19.5712` })
+      .min(min, `${label} must be at least ${min} (India)`)
+      .max(max, `${label} must be at most ${max} (India)`)
+      .optional(),
+  )
 
 export const geography = defineMaster({
   key: 'geography',
   title: 'Geography',
   description:
-    'The constituency: Sangamner tehsil and part of Rahata tehsil with their villages, and Sangamner Municipal Council. Gram Panchayats, ZP gats, prabhags and polling booths are added when the official lists are loaded.',
+    'The constituency: its tehsils with their villages, and the Municipal Council. Gram Panchayats, ZP gats, prabhags and polling booths are added when the official lists are loaded.',
   screen: 'geography',
   defaultSort: 'name.en',
   columns: [
     columns.name,
     columns.code,
-    { key: 'level', header: 'Level', type: 'geoLevel', filter: { options: levelOptions } },
+    {
+      key: 'level',
+      header: 'Level',
+      type: 'geoLevel',
+      filter: {
+        get options() {
+          return levelOptions()
+        },
+      },
+    },
     { key: 'lgdCode', header: 'LGD code', type: 'code' },
     { key: 'censusCode', header: 'Census code', type: 'code' },
     { key: 'ecCode', header: 'EC code', type: 'code' },
@@ -30,7 +50,9 @@ export const geography = defineMaster({
       name: 'level',
       label: 'Level',
       type: 'select',
-      options: levelOptions,
+      get options() {
+        return levelOptions()
+      },
       required: true,
       readOnlyOnEdit: true,
     },
@@ -50,17 +72,28 @@ export const geography = defineMaster({
       type: 'number',
       help: 'Polling booths only; other levels add up their booths.',
     },
+    {
+      name: 'latitude',
+      label: 'Latitude',
+      type: 'text',
+      help: 'Puts the ward on the ward map, e.g. 19.5712 (decimal degrees).',
+    },
+    { name: 'longitude', label: 'Longitude', type: 'text', help: 'e.g. 74.2081' },
     fields.active,
   ],
   schema: z.object({
     parentId: fieldSchemas.parentRef,
-    level: z.enum(levels, { error: 'Choose a level' }),
+    level: z
+      .string({ error: 'Choose a level' })
+      .refine((v) => geoLevels().some((l) => l.code === v), 'Choose a level'),
     code: fieldSchemas.code,
     name: fieldSchemas.localName(),
     lgdCode: fieldSchemas.digits('LGD code'),
     censusCode: fieldSchemas.digits('Census code'),
     ecCode: fieldSchemas.optionalText(32),
     voterCount: fieldSchemas.optionalNumber('Voters', 0, 5000),
+    latitude: coordinate('Latitude', 6, 37.5),
+    longitude: coordinate('Longitude', 68, 97.5),
     active: fieldSchemas.active,
   }),
   importMapping: {
@@ -72,6 +105,8 @@ export const geography = defineMaster({
     'Census code': 'censusCode',
     'EC code': 'ecCode',
     Voters: 'voterCount',
+    Latitude: 'latitude',
+    Longitude: 'longitude',
     Active: 'active',
   },
 })

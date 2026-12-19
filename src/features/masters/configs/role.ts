@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { PERMISSIONS } from '@/api/mastersApi'
+import { permissionCodes } from '@/api/referenceApi'
 import { defineMaster } from '../types'
 import { columns, fields, fieldSchemas, toOptions } from './shared'
 
@@ -22,7 +22,9 @@ export const role = defineMaster({
       name: 'permissions',
       label: 'Permissions',
       type: 'multi-select',
-      options: toOptions(PERMISSIONS),
+      get options() {
+        return toOptions(permissionCodes())
+      },
       wide: true,
     },
     fields.active,
@@ -30,7 +32,11 @@ export const role = defineMaster({
   schema: z.object({
     code: fieldSchemas.code,
     name: fieldSchemas.text('Name'),
-    permissions: fieldSchemas.list.pipe(z.array(z.enum(PERMISSIONS as [string, ...string[]]))),
+    permissions: fieldSchemas.list.pipe(
+      z
+        .array(z.string())
+        .refine((list) => list.every((p) => permissionCodes().includes(p)), 'Unknown permission'),
+    ),
     active: fieldSchemas.active,
   }),
   importMapping: { Code: 'code', Name: 'name', Permissions: 'permissions', Active: 'active' },
