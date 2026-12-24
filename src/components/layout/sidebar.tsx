@@ -1,6 +1,7 @@
 import { ChevronDown, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
+import { Tip } from '@/components/ui/tooltip'
 import type { NavItem, NavSection } from '@/config/navigation'
 import { cn } from '@/lib/utils'
 
@@ -125,38 +126,47 @@ function SidebarLink({ item, iconsOnly, onNavigate }: SidebarLinkProps) {
   }
   const Icon = item.icon
 
+  const link = (
+    <NavLink
+      to={item.path}
+      end={item.path === '/'}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          'relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
+          iconsOnly && 'justify-center',
+          isActive
+            ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-[inset_3px_0_0_var(--color-accent)]'
+            : 'hover:bg-sidebar-accent hover:text-foreground',
+        )
+      }
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      {iconsOnly ? (
+        <span className="sr-only">{item.label}</span>
+      ) : (
+        <span className="flex-1 truncate">{item.label}</span>
+      )}
+      {item.badge !== undefined &&
+        (iconsOnly ? (
+          <span className="absolute top-1 right-2 size-1.5 rounded-full bg-critical" />
+        ) : (
+          <span className="rounded-full bg-critical px-1.5 text-[10px] font-semibold text-on-accent">
+            {item.badge}
+          </span>
+        ))}
+    </NavLink>
+  )
+  // Collapsed sidebar: the label appears beside the icon on hover and focus
   return (
     <li>
-      <NavLink
-        to={item.path}
-        end={item.path === '/'}
-        title={iconsOnly ? item.label : undefined}
-        onClick={onNavigate}
-        className={({ isActive }) =>
-          cn(
-            'relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
-            iconsOnly && 'justify-center',
-            isActive
-              ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-[inset_3px_0_0_var(--color-accent)]'
-              : 'hover:bg-sidebar-accent hover:text-foreground',
-          )
-        }
-      >
-        <Icon className="size-4 shrink-0" aria-hidden />
-        {iconsOnly ? (
-          <span className="sr-only">{item.label}</span>
-        ) : (
-          <span className="flex-1 truncate">{item.label}</span>
-        )}
-        {item.badge !== undefined &&
-          (iconsOnly ? (
-            <span className="absolute top-1 right-2 size-1.5 rounded-full bg-critical" />
-          ) : (
-            <span className="rounded-full bg-critical px-1.5 text-[10px] font-semibold text-on-accent">
-              {item.badge}
-            </span>
-          ))}
-      </NavLink>
+      {iconsOnly ? (
+        <Tip label={item.label} side="right">
+          {link}
+        </Tip>
+      ) : (
+        link
+      )}
     </li>
   )
 }

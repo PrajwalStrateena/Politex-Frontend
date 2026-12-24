@@ -53,7 +53,7 @@ export function Dialog({
         onClose()
       }}
       className={cn(
-        'm-auto max-h-[90dvh] w-[calc(100%-2rem)] flex-col overflow-hidden rounded-xl border bg-card p-0 text-foreground shadow-card backdrop:bg-foreground/40 open:flex',
+        'm-auto max-h-[90dvh] w-[calc(100%-2rem)] flex-col overflow-hidden rounded-xl border bg-card p-0 text-foreground shadow-2xl backdrop:bg-foreground/40 backdrop:backdrop-blur-[2px] open:flex open:animate-in open:duration-150 open:fade-in-0 open:zoom-in-95',
         sizes[size],
       )}
     >

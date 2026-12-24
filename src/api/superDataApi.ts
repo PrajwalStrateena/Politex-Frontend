@@ -5,11 +5,11 @@ import { apiClient, type Paginated } from './apiClient'
 // Types — shaped like Politex-Backend app/api/routes/super_data.py (dbo.vw_super_data)
 // ---------------------------------------------------------------------------
 
-export type SuperSource = 'COMPLAINT' | 'WORK'
+export type SuperSource = 'COMPLAINT' | 'WORK' | 'EVENT'
 
 export interface SuperRow {
   source: SuperSource
-  /** Ticket number for a complaint, record id for work done */
+  /** Ticket number for a complaint, record id for work done, event id for an invitation */
   ref: string
   name: string
   /** Full number only for roles with pii.reveal; otherwise ******1234 */

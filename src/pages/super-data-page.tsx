@@ -14,7 +14,11 @@ const PAGE_SIZE = 50
 /** Rows per request when exporting (the API's maximum) */
 const EXPORT_CHUNK = 200
 
-const SOURCE_LABEL = { COMPLAINT: 'Complaint resolved', WORK: 'Work done' } as const
+const SOURCE_LABEL = {
+  COMPLAINT: 'Complaint resolved',
+  WORK: 'Work done',
+  EVENT: 'Event invitation',
+} as const
 const day = (iso: string) => formatDate(`${iso}T00:00:00+05:30`)
 const indiaToday = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10)
 
@@ -143,6 +147,7 @@ export function SuperDataPage() {
             <option value="">Both</option>
             <option value="COMPLAINT">{SOURCE_LABEL.COMPLAINT}</option>
             <option value="WORK">{SOURCE_LABEL.WORK}</option>
+            <option value="EVENT">{SOURCE_LABEL.EVENT}</option>
           </select>
         </label>
         <label htmlFor={ids.from} className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -203,6 +208,13 @@ export function SuperDataPage() {
                           className="underline-offset-2 hover:underline"
                         >
                           {SOURCE_LABEL.COMPLAINT} {r.ref}
+                        </Link>
+                      ) : r.source === 'EVENT' ? (
+                        <Link
+                          to={`/events?date=${r.doneOn}&event=${r.ref}`}
+                          className="underline-offset-2 hover:underline"
+                        >
+                          {SOURCE_LABEL.EVENT}
                         </Link>
                       ) : (
                         SOURCE_LABEL.WORK

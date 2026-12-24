@@ -6,6 +6,7 @@ import { ApiError } from '@/api/apiClient'
 import { useMasterMutations, useMasterOptions, type MasterRecord } from '@/api/mastersApi'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { useTerm } from '@/lib/i18n/terms'
 import { cn, readPath } from '@/lib/utils'
 import type { MasterConfig, MasterField } from '../types'
 
@@ -24,8 +25,9 @@ interface MasterFormDialogProps {
   onClose: () => void
 }
 
+// shadcn/ui input: shared by every form field and filter in the app
 export const inputClass =
-  'h-9 w-full rounded-md border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-60 read-only:bg-muted/60 aria-invalid:border-critical'
+  'h-9 w-full min-w-0 rounded-md border bg-card px-3 text-sm shadow-xs transition-[color,border-color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60 read-only:bg-muted/60 aria-invalid:border-critical aria-invalid:ring-critical/15'
 
 /** Turn a record into form values: strings for inputs, arrays for checkboxes. */
 function toFormValues(config: MasterConfig, source: Record<string, unknown>, mode: FormMode) {
@@ -69,6 +71,7 @@ export function MasterFormDialog({
     resolver: zodResolver(config.schema as never) as unknown as Resolver<FieldValues>,
     defaultValues: toFormValues(config, { ...defaults, ...record }, mode),
   })
+  const tt = useTerm()
   const singular = config.title.replace(/s$/, '').toLowerCase()
 
   const submit = form.handleSubmit(async (values) => {
@@ -90,28 +93,26 @@ export function MasterFormDialog({
     }
   })
 
+  // English reads "Add complaint category"; Marathi and Hindi name the master, then the action
+  const action = mode === 'edit' ? 'Edit' : mode === 'duplicate' ? 'Duplicate' : 'Add'
   const heading =
     title ??
-    (mode === 'edit'
-      ? `Edit ${singular}`
-      : mode === 'duplicate'
-        ? `Duplicate ${singular}`
-        : `Add ${singular}`)
+    (tt(action) === action ? `${action} ${singular}` : `${tt(config.title)} – ${tt(action)}`)
 
   return (
     <Dialog
       open
       onClose={onClose}
       title={heading}
-      description={mode === 'edit' ? record?.code : config.description}
+      description={mode === 'edit' ? record?.code : config.description && tt(config.description)}
       size="lg"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {tt('Cancel')}
           </Button>
           <Button type="submit" form={formId} size="sm" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? 'Saving…' : 'Save'}
+            {form.formState.isSubmitting ? tt('Saving…') : tt('Save')}
           </Button>
         </>
       }
@@ -217,6 +218,7 @@ function describedBy(id: string, help?: string, error?: string) {
 }
 
 function FormField({ field, form, readOnly }: FieldProps) {
+  const tt = useTerm()
   const id = useId()
   const error = errorOf(form, field.name)
   const a11y = {
@@ -227,9 +229,9 @@ function FormField({ field, form, readOnly }: FieldProps) {
   }
   const shell = {
     id,
-    label: field.label,
+    label: tt(field.label),
     required: field.required,
-    help: field.help,
+    help: field.help && tt(field.help),
     error,
     wide: field.wide,
   }
@@ -281,7 +283,7 @@ function FormField({ field, form, readOnly }: FieldProps) {
             aria-hidden
             className="relative h-5 w-9 shrink-0 rounded-full bg-muted ring-1 ring-border transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/50 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-card after:shadow-card after:transition-transform peer-checked:after:translate-x-4"
           />
-          {field.label}
+          {tt(field.label)}
         </label>
       )
 
@@ -289,10 +291,10 @@ function FormField({ field, form, readOnly }: FieldProps) {
       return (
         <FieldShell {...shell}>
           <LockableSelect form={form} name={field.name} readOnly={readOnly} a11y={a11y}>
-            <option value="">Select…</option>
+            <option value="">{tt('Select…')}</option>
             {field.options.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {tt(o.label)}
               </option>
             ))}
           </LockableSelect>

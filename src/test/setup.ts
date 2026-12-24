@@ -21,3 +21,14 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.open = false
   }
 }
+
+// jsdom has no layout: the Radix and cmdk components (tooltips, Ctrl+K search) measure and scroll elements
+if (typeof window.ResizeObserver === 'undefined') {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}
+if (!Element.prototype.scrollIntoView)
+  Element.prototype.scrollIntoView = function scrollIntoView() {}

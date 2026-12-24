@@ -1,8 +1,10 @@
 import {
   BellRing,
   Building2,
+  CalendarDays,
   HandHeart,
   Database,
+  FileScan,
   Flag,
   History,
   Lock,
@@ -19,6 +21,7 @@ import {
   Users,
   UsersRound,
   Vote,
+  Contact,
   Workflow,
   type LucideIcon,
 } from 'lucide-react'
@@ -50,6 +53,19 @@ export const mainNavigation: NavSection[] = [
     titleKey: 'nav.overview',
     items: [
       { label: 'Dashboard', labelKey: 'nav.dashboard', path: '/', icon: LayoutDashboard },
+      // Right under the Dashboard: the AI is used from every part of the office's work
+      ...(env.VITE_ENABLE_ASSISTANT
+        ? [
+            {
+              label: 'AI Assistant',
+              labelKey: 'nav.assistant' as const,
+              path: '/assistant',
+              icon: Sparkles,
+              description:
+                'Issue analysis, narrative drafting and questions, in Marathi, Hindi or English.',
+            },
+          ]
+        : []),
       {
         label: 'Grievances',
         labelKey: 'nav.grievances',
@@ -80,11 +96,20 @@ export const mainNavigation: NavSection[] = [
           'Help given to people (jobs, schemes, medical help…) with their contact and village.',
       },
       {
+        label: 'Events',
+        labelKey: 'nav.events',
+        path: '/events',
+        icon: CalendarDays,
+        description:
+          'Invitations and functions on a calendar, with reminders before each one starts.',
+      },
+      {
         label: 'Super Data',
         labelKey: 'nav.superData',
         path: '/super-data',
         icon: Star,
-        description: 'Everyone the office has helped, complaints and work done, ready to call.',
+        description:
+          'Everyone the office has helped or who invited the MLA: complaints, work done, events.',
       },
       {
         label: 'Election history',
@@ -94,18 +119,37 @@ export const mainNavigation: NavSection[] = [
         description:
           'Assembly and Lok Sabha results for the constituency, from the Election Commission.',
       },
-      ...(env.VITE_ENABLE_ASSISTANT
-        ? [
-            {
-              label: 'AI Assistant',
-              labelKey: 'nav.assistant' as const,
-              path: '/assistant',
-              icon: Sparkles,
-              description:
-                'Issue analysis, narrative drafting and questions, in Marathi, Hindi or English.',
-            },
-          ]
-        : []),
+      {
+        label: 'Document reader',
+        labelKey: 'nav.documents',
+        path: '/documents',
+        icon: FileScan,
+        description:
+          'PDFs to checked data: voter roll parts, Form 20 booth results, any table. Scanned Marathi too.',
+      },
+      {
+        label: 'Voter roll',
+        labelKey: 'nav.voterRoll',
+        path: '/voter-roll',
+        icon: Contact,
+        description:
+          'Electoral roll of the constituency from voters.eci.gov.in, part by part. Campaign data.',
+      },
+      {
+        label: 'Voter map',
+        labelKey: 'nav.voterMap',
+        path: '/voter-map',
+        icon: MapPinned,
+        description: 'Villages on the map with their electors from the voter roll. Campaign data.',
+      },
+      {
+        label: 'Families',
+        labelKey: 'nav.families',
+        path: '/families',
+        icon: UsersRound,
+        description:
+          'Family list from the voter software by village, revenue circle and polling station. Campaign data.',
+      },
     ],
   },
   {

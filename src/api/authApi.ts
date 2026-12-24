@@ -14,6 +14,10 @@ export type Permission =
   | 'cadre.manage'
   | 'reports.view'
   | 'pii.reveal'
+  | 'events.view'
+  | 'events.manage'
+  | 'documents.read'
+  | 'campaign.view'
 
 export interface SessionUser {
   code: string

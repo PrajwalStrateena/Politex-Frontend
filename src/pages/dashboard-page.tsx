@@ -1,6 +1,9 @@
-import { ChevronDown, EyeOff, LayoutDashboard } from 'lucide-react'
+import { ChevronDown, EyeOff, LayoutDashboard, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
+import { aiService, useAiStatus } from '@/api/aiApi'
 import { useMe } from '@/api/authApi'
+import { Button } from '@/components/ui/button'
+import { AiDraftDialog } from '@/features/ai/components/ai-draft-dialog'
 import {
   AlertsPanel,
   BreakdownBarsCard,
@@ -17,7 +20,7 @@ import { useBreakdownsHidden } from '@/features/dashboard/hooks/use-breakdowns-h
 import { useDashboardSummary } from '@/features/dashboard/hooks/use-dashboard-summary'
 import { useLastUpdated } from '@/features/dashboard/hooks/use-last-updated'
 import { useWardFilter } from '@/features/dashboard/hooks/use-ward-filter'
-import { useT } from '@/lib/i18n'
+import { useLanguage, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { constituency } from '@/api/referenceApi'
 
@@ -39,6 +42,9 @@ export function DashboardPage() {
   const updated = useLastUpdated()
   const role = me.data?.role
   const { ward } = useWardFilter()
+  const ai = useAiStatus()
+  const { language } = useLanguage()
+  const [briefing, setBriefing] = useState(false)
   // Nothing logged yet at all (a ward with no complaints still shows the blocks, at zero)
   const noComplaints = summary.data?.totalComplaints === 0 && !ward
   // Field staff see their own area; a breakdown by government office says little about one area
@@ -83,6 +89,11 @@ export function DashboardPage() {
           )}
           {!noComplaints && (
             <div className="flex flex-wrap items-start gap-3 sm:justify-end">
+              {ai.data?.available && (
+                <Button variant="outline" onClick={() => setBriefing(true)}>
+                  <Sparkles className="size-4 text-accent" aria-hidden /> AI briefing
+                </Button>
+              )}
               <WardFilter />
               <DateRangeFilter />
             </div>
@@ -140,6 +151,16 @@ export function DashboardPage() {
         )}
         <SittingMlaLine />
       </div>
+      {briefing && (
+        <AiDraftDialog
+          title="AI briefing"
+          description="What needs attention, written from the dashboard figures (counts only, no complaint text)."
+          run={(lang) => aiService.briefing(lang, ward)}
+          defaultLanguage={language}
+          markdown
+          onClose={() => setBriefing(false)}
+        />
+      )}
     </div>
   )
 }

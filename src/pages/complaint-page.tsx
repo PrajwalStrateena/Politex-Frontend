@@ -1,12 +1,14 @@
-import { ArrowLeft, Eye, EyeOff, Lock, Pencil } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Lock, MessageSquareText, Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
+import { aiService, useAiStatus } from '@/api/aiApi'
 import { ApiError } from '@/api/apiClient'
 import { usePermissions } from '@/api/authApi'
 import { complaintsService, useComplaint, useComplaintsMeta } from '@/api/complaintsApi'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
+import { AiDraftDialog } from '@/features/ai/components/ai-draft-dialog'
 import {
   ComplaintAttachments,
   ComplaintFormDialog,
@@ -37,6 +39,8 @@ export function ComplaintPage() {
     null,
   )
   const [revealing, setRevealing] = useState(false)
+  const [drafting, setDrafting] = useState(false)
+  const ai = useAiStatus()
 
   if (query.isPending)
     return <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
@@ -93,6 +97,11 @@ export function ComplaintPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {ai.data?.citizenData && (
+            <Button variant="outline" size="sm" onClick={() => setDrafting(true)}>
+              <MessageSquareText className="size-3.5" aria-hidden /> Draft reply
+            </Button>
+          )}
           {can('grievances.assign') && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               <Pencil className="size-3.5" aria-hidden /> Edit
@@ -238,6 +247,15 @@ export function ComplaintPage() {
       </div>
 
       {editing && <ComplaintFormDialog complaint={c} onClose={() => setEditing(false)} />}
+      {drafting && (
+        <AiDraftDialog
+          title={`Reply to the citizen · ${c.ticketNo}`}
+          description="A short status update for SMS or WhatsApp, written from this complaint. The citizen is not named."
+          run={(language) => aiService.complaintReply(c.ticketNo, language)}
+          share
+          onClose={() => setDrafting(false)}
+        />
+      )}
       {nextStatus && (
         <StatusChangeDialog complaint={c} status={nextStatus} onClose={() => setNextStatus(null)} />
       )}

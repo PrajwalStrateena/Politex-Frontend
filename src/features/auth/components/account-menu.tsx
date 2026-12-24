@@ -2,10 +2,9 @@ import { Check, KeyRound, Languages, LogOut, MapPin, ShieldCheck } from 'lucide-
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuthMutations, useMe } from '@/api/authApi'
-import { Dialog } from '@/components/ui/dialog'
 import { LANGUAGES, useLanguage, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { ChangePasswordForm } from './change-password-form'
+import { ChangePasswordDialog } from './change-password-form'
 
 const initials = (name: string) =>
   name
@@ -137,17 +136,7 @@ export function AccountMenu() {
           </div>
         </div>
       )}
-      {changing && (
-        <Dialog
-          open
-          onClose={() => setChanging(false)}
-          title="Change password"
-          size="sm"
-          description="Your other devices will be signed out."
-        >
-          <ChangePasswordForm onDone={() => setChanging(false)} />
-        </Dialog>
-      )}
+      {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
     </div>
   )
 }

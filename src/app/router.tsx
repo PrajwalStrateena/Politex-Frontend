@@ -65,8 +65,33 @@ const WorkDonePage = lazy(() =>
 )
 
 // oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const DocumentsPage = lazy(() =>
+  import('@/pages/documents-page').then((m) => ({ default: m.DocumentsPage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
 const SuperDataPage = lazy(() =>
   import('@/pages/super-data-page').then((m) => ({ default: m.SuperDataPage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const EventsPage = lazy(() =>
+  import('@/pages/events-page').then((m) => ({ default: m.EventsPage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const VoterRollPage = lazy(() =>
+  import('@/pages/voter-roll-page').then((m) => ({ default: m.VoterRollPage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const VoterMapPage = lazy(() =>
+  import('@/pages/voter-map-page').then((m) => ({ default: m.VoterMapPage })),
+)
+
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const FamiliesPage = lazy(() =>
+  import('@/pages/families-page').then((m) => ({ default: m.FamiliesPage })),
 )
 
 const loading = <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
@@ -143,6 +168,36 @@ const superDataPage = (
   </Suspense>
 )
 
+const documentsPage = (
+  <Suspense fallback={loading}>
+    <DocumentsPage />
+  </Suspense>
+)
+
+const eventsPage = (
+  <Suspense fallback={loading}>
+    <EventsPage />
+  </Suspense>
+)
+
+const voterRollPage = (
+  <Suspense fallback={loading}>
+    <VoterRollPage />
+  </Suspense>
+)
+
+const voterMapPage = (
+  <Suspense fallback={loading}>
+    <VoterMapPage />
+  </Suspense>
+)
+
+const familiesPage = (
+  <Suspense fallback={loading}>
+    <FamiliesPage />
+  </Suspense>
+)
+
 const mastersPage = (
   <Suspense fallback={loading}>
     <MastersPage />
@@ -173,8 +228,14 @@ export const router = createBrowserRouter([
       { path: 'audit', element: auditPage },
       { path: 'privacy', element: privacyPage },
       { path: 'work-done', element: workDonePage },
+      { path: 'events', element: eventsPage },
       { path: 'super-data', element: superDataPage },
       { path: 'election-history', element: electionHistoryPage },
+      { path: 'documents', element: documentsPage },
+      { path: 'documents/:id', element: documentsPage },
+      { path: 'voter-roll', element: voterRollPage },
+      { path: 'voter-map', element: voterMapPage },
+      { path: 'families', element: familiesPage },
       // Off until a local or paid model is chosen for real citizen data (VITE_ENABLE_ASSISTANT)
       ...(env.VITE_ENABLE_ASSISTANT ? [{ path: 'assistant', element: chatPage }] : []),
       { path: 'masters', element: mastersPage },

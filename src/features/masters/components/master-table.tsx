@@ -41,6 +41,9 @@ import { auditService } from '@/api/privacyApi'
 import { geoLevelLabel } from '@/api/referenceApi'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { maskValue } from '@/lib/format'
+import { useLanguage } from '@/lib/i18n'
+import { useTerm } from '@/lib/i18n/terms'
+import { Tip } from '@/components/ui/tooltip'
 import { cn, readPath } from '@/lib/utils'
 import { getMaster } from '../configs'
 import type { MasterColumn, MasterConfig } from '../types'
@@ -191,6 +194,9 @@ export function MasterTable({
   onOpenRow,
 }: MasterTableProps) {
   const headingId = useId()
+  const tt = useTerm()
+  const { language } = useLanguage()
+  const title = tt(config.title)
   const [query, setQuery] = useTableQuery(syncUrl, config.defaultSort)
   const params: ListParams = {
     page: query.page,
@@ -273,20 +279,20 @@ export function MasterTable({
     if (!editable) return extra
     if (config.singleton) {
       return [
-        { label: 'Edit', icon: Pencil, onClick: () => setForm({ mode: 'edit', record: row }) },
+        { label: tt('Edit'), icon: Pencil, onClick: () => setForm({ mode: 'edit', record: row }) },
       ]
     }
     return [
-      { label: 'Edit', icon: Pencil, onClick: () => setForm({ mode: 'edit', record: row }) },
+      { label: tt('Edit'), icon: Pencil, onClick: () => setForm({ mode: 'edit', record: row }) },
       {
-        label: 'Duplicate',
+        label: tt('Duplicate'),
         icon: Copy,
         onClick: () => setForm({ mode: 'duplicate', record: row }),
       },
       ...(config.hasHierarchy && !row.parentId
         ? [
             {
-              label: 'Add subcategory',
+              label: tt('Add subcategory'),
               icon: ListPlus,
               onClick: () =>
                 setForm({
@@ -305,16 +311,16 @@ export function MasterTable({
       ...extra,
       row.active
         ? {
-            label: 'Deactivate',
+            label: tt('Deactivate'),
             icon: PowerOff,
             onClick: () => setConfirm({ kind: 'deactivate', rows: [row] }),
           }
-        : { label: 'Activate', icon: Power, onClick: () => void setRowsActive([row], true) },
+        : { label: tt('Activate'), icon: Power, onClick: () => void setRowsActive([row], true) },
       // Delete only when nothing references the record; otherwise deactivate
       ...(row.usageCount === 0
         ? [
             {
-              label: 'Delete',
+              label: tt('Delete'),
               icon: Trash2,
               destructive: true,
               onClick: () => setConfirm({ kind: 'delete', rows: [row] }),
@@ -388,7 +394,7 @@ export function MasterTable({
   const addButton = multi && !hideAdd && (
     <Button size="sm" className="h-8 px-3 text-xs" onClick={openAdd}>
       <Plus className="size-3.5" aria-hidden />
-      Add
+      {tt('Add')}
     </Button>
   )
 
@@ -421,12 +427,16 @@ export function MasterTable({
         )}
       </span>
       <p className="text-sm font-semibold">
-        {hasCriteria ? 'No matching records' : `No ${config.title.toLowerCase()} yet`}
+        {hasCriteria
+          ? tt('No matching records')
+          : language === 'en'
+            ? `No ${config.title.toLowerCase()} yet`
+            : tt('No records yet')}
       </p>
       <p className="max-w-sm text-xs text-muted-foreground">
         {hasCriteria
-          ? 'Try a different search or clear the filters.'
-          : 'Records you add will appear here.'}
+          ? tt('Try a different search or clear the filters.')
+          : tt('Records you add will appear here.')}
       </p>
       {hasCriteria ? (
         <Button
@@ -451,7 +461,7 @@ export function MasterTable({
   return (
     <section
       aria-labelledby={heading || nested ? undefined : headingId}
-      aria-label={heading || nested ? config.title : undefined}
+      aria-label={heading || nested ? title : undefined}
       className="flex min-w-0 flex-col gap-3"
     >
       {heading ??
@@ -462,11 +472,13 @@ export function MasterTable({
                 id={headingId}
                 className="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight"
               >
-                {config.title}
+                {title}
                 {list.data && <Badge variant="soft">{total}</Badge>}
-                {config.readOnly && <Badge variant="outline">Read-only</Badge>}
+                {config.readOnly && <Badge variant="outline">{tt('Read-only')}</Badge>}
               </h1>
-              <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">{config.description}</p>
+              <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">
+                {config.description && tt(config.description)}
+              </p>
             </div>
           </header>
         ))}
@@ -500,7 +512,7 @@ export function MasterTable({
             disabled={exporting || total === 0}
           >
             <Download className="size-3.5" aria-hidden />
-            {exporting ? 'Exporting…' : 'Export'}
+            {exporting ? tt('Exporting…') : tt('Export')}
           </Button>
           {multi && config.importMapping && !nested && (
             <Button
@@ -510,7 +522,7 @@ export function MasterTable({
               onClick={() => setImporting(true)}
             >
               <Upload className="size-3.5" aria-hidden />
-              Import
+              {tt('Import')}
             </Button>
           )}
           {addButton}
@@ -523,7 +535,9 @@ export function MasterTable({
           className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-1.5"
           aria-label="Bulk actions"
         >
-          <span className="text-xs font-semibold tabular-nums">{selectedRows.length} selected</span>
+          <span className="text-xs font-semibold tabular-nums">
+            {selectedRows.length} {tt('selected')}
+          </span>
           <Button
             variant="outline"
             size="sm"
@@ -531,7 +545,7 @@ export function MasterTable({
             onClick={() => void setRowsActive(selectedRows, true)}
           >
             <Power className="size-3.5" aria-hidden />
-            Activate
+            {tt('Activate')}
           </Button>
           <Button
             variant="outline"
@@ -540,7 +554,7 @@ export function MasterTable({
             onClick={() => setConfirm({ kind: 'deactivate', rows: selectedRows })}
           >
             <PowerOff className="size-3.5" aria-hidden />
-            Deactivate
+            {tt('Deactivate')}
           </Button>
           <Button
             variant="ghost"
@@ -549,7 +563,7 @@ export function MasterTable({
             onClick={() => setSelected([])}
           >
             <X className="size-3.5" aria-hidden />
-            Clear
+            {tt('Clear')}
           </Button>
         </section>
       )}
@@ -611,7 +625,7 @@ export function MasterTable({
                           }
                           className="inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
                         >
-                          {column.header}
+                          {tt(column.header)}
                           {direction === 'ascending' ? (
                             <ArrowUp className="size-3" aria-hidden />
                           ) : direction === 'descending' ? (
@@ -621,13 +635,13 @@ export function MasterTable({
                           )}
                         </button>
                       ) : (
-                        column.header
+                        tt(column.header)
                       )}
                     </th>
                   )
                 })}
                 <th className="px-3 py-2 text-right font-semibold">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{tt('Actions')}</span>
                 </th>
               </tr>
             </thead>
@@ -827,16 +841,20 @@ export function MasterTable({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <p aria-live="polite" className="tabular-nums">
           {list.isPending
-            ? 'Loading…'
+            ? tt('Loading…')
             : list.isError
               ? ''
               : total === 0
-                ? 'No results'
-                : `Showing ${from}–${to} of ${total}`}
+                ? tt('No results')
+                : language === 'mr'
+                  ? `${total} पैकी ${from}–${to}`
+                  : language === 'hi'
+                    ? `${total} में से ${from}–${to}`
+                    : `Showing ${from}–${to} of ${total}`}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5">
-            Rows per page
+            {tt('Rows per page')}
             <select
               value={query.pageSize}
               onChange={(e) => setQuery({ pageSize: Number(e.target.value), page: 0 })}
@@ -850,7 +868,11 @@ export function MasterTable({
             </select>
           </label>
           <span className="tabular-nums">
-            Page {query.page + 1} of {pageCount}
+            {language === 'mr'
+              ? `पान ${query.page + 1} / ${pageCount}`
+              : language === 'hi'
+                ? `पृष्ठ ${query.page + 1} / ${pageCount}`
+                : `Page ${query.page + 1} of ${pageCount}`}
           </span>
           <Button
             variant="outline"
@@ -889,13 +911,13 @@ export function MasterTable({
       {importing && <CsvImportDialog config={config} onClose={() => setImporting(false)} />}
       <ConfirmDialog
         open={confirm !== null}
-        title={confirm?.kind === 'delete' ? 'Delete record?' : 'Deactivate?'}
+        title={confirm?.kind === 'delete' ? tt('Delete record?') : tt('Deactivate?')}
         message={
           confirm?.kind === 'delete'
             ? `${confirm.rows[0]?.code} isn’t used anywhere and will be removed permanently.`
             : `${confirm?.rows.length === 1 ? confirm.rows[0]?.code : `${confirm?.rows.length} records`} will be hidden from selection lists. You can activate ${confirm?.rows.length === 1 ? 'it' : 'them'} again later.`
         }
-        confirmLabel={confirm?.kind === 'delete' ? 'Delete' : 'Deactivate'}
+        confirmLabel={confirm?.kind === 'delete' ? tt('Delete') : tt('Deactivate')}
         destructive
         busy={setActive.isPending || remove.isPending}
         onConfirm={() => void confirmAction()}
@@ -918,6 +940,7 @@ function SearchBox({
   onChange: (value: string) => void
   label: string
 }) {
+  const tt = useTerm()
   const id = useId()
   // Local text so typing stays responsive; commit after a short pause
   const [text, setText] = useState(value)
@@ -948,7 +971,7 @@ function SearchBox({
         id={id}
         type="search"
         value={text}
-        placeholder="Search…"
+        placeholder={tt('Search…')}
         onChange={(e) => setText(e.target.value)}
         className="h-8 w-full rounded-md border bg-card pr-3 pl-8 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/50"
       />
@@ -965,6 +988,7 @@ function FilterSelect({
   value: string
   onChange: (value: string) => void
 }) {
+  const tt = useTerm()
   const filter = column.filter!
   const remote = 'source' in filter
   const options = useMasterOptions(
@@ -984,10 +1008,12 @@ function FilterSelect({
         value && 'border-primary/40 font-medium',
       )}
     >
-      <option value="">All {column.header.toLowerCase()}</option>
+      <option value="">
+        {tt('All')} {tt(column.header).toLowerCase()}
+      </option>
       {items.map((o) => (
         <option key={o.value} value={o.value}>
-          {o.label}
+          {tt(o.label)}
         </option>
       ))}
     </select>
@@ -1026,19 +1052,19 @@ function RowActions({ actions, name }: { actions: RowAction[]; name: string }) {
   return (
     <div className="flex items-center justify-end gap-0.5">
       {actions.map((action) => (
-        <button
-          key={action.label}
-          type="button"
-          title={action.label}
-          aria-label={`${action.label} ${name}`}
-          onClick={action.onClick}
-          className={cn(
-            'rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none',
-            action.destructive && 'hover:text-critical',
-          )}
-        >
-          <action.icon className="size-3.5" aria-hidden />
-        </button>
+        <Tip key={action.label} label={action.label}>
+          <button
+            type="button"
+            aria-label={`${action.label} ${name}`}
+            onClick={action.onClick}
+            className={cn(
+              'rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none',
+              action.destructive && 'hover:text-critical',
+            )}
+          >
+            <action.icon className="size-3.5" aria-hidden />
+          </button>
+        </Tip>
       ))}
     </div>
   )

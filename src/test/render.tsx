@@ -13,6 +13,10 @@ export const ALL_PERMISSIONS: Permission[] = [
   'cadre.manage',
   'reports.view',
   'pii.reveal',
+  'events.view',
+  'events.manage',
+  'documents.read',
+  'campaign.view',
 ]
 
 /** A signed-in user; defaults to the MLA with every permission and no area limit. */

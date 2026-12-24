@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* shadcn/ui enter and exit animations (animate-in, fade-in-0, zoom-in-95…) */
+@import 'tw-animate-css';
 
 /*
  * Centralized POLITEX theme. Every color, font and animation the app uses is a
@@ -64,6 +66,7 @@
   --color-series-1: #2a78d6;
   --color-series-2: #eb6834;
   --color-series-3: #1baf7a;
+  --color-series-4: #eda100;
   --color-diverge-pos: #1baf7a;
   --color-diverge-neg: #e34948;
 
@@ -147,6 +150,7 @@
     --color-series-1: #3987e5;
     --color-series-2: #d95926;
     --color-series-3: #199e70;
+    --color-series-4: #c98500;
     --color-diverge-pos: #199e70;
     --color-diverge-neg: #e66767;
     --color-up: #0ca30c;
@@ -167,4 +171,104 @@
   * {
     @apply border-border;
   }
+}
+
+/* Voter map: village names and polling station numbers printed on the map, like the Collector's map.
+   Which labels show is decided in the page (layoutLabels): a label shows only when it has room. */
+.voter-map-label {
+  pointer-events: none;
+  visibility: hidden;
+}
+.voter-map-label > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  text-align: center;
+  line-height: 1.1;
+  color: #18181b;
+  /* A soft white halo, as on printed maps, so names read over any fill or line */
+  text-shadow:
+    -1px -1px 0 rgb(255 255 255 / 0.9),
+    1px -1px 0 rgb(255 255 255 / 0.9),
+    -1px 1px 0 rgb(255 255 255 / 0.9),
+    1px 1px 0 rgb(255 255 255 / 0.9),
+    0 0 3px #fff;
+}
+.voter-map-label .name {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.voter-map-label .parts {
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #52525b;
+  font-variant-numeric: tabular-nums;
+}
+.voter-map-label.circle .name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(39 39 42 / 0.62);
+}
+/* Spacing out letters breaks Devanagari conjuncts: Marathi circle names keep normal spacing */
+.voter-map-label.circle .name:lang(mr) {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.voter-map-north {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 64px !important;
+  font-size: 11px;
+  font-weight: 700;
+  color: #27272a;
+  pointer-events: none;
+}
+.voter-map .leaflet-control-scale-line {
+  border-color: #52525b;
+  background: rgb(255 255 255 / 0.8);
+  color: #3f3f46;
+}
+.voter-map-home {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  color: #27272a !important;
+}
+.voter-map-tiles {
+  filter: grayscale(1) contrast(0.9) brightness(1.08);
+  opacity: 0.5;
+}
+.voter-map .leaflet-tooltip {
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+}
+.voter-map-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  color: #52525b;
+}
+.voter-map-tip strong {
+  font-size: 13px;
+  color: #18181b;
+}
+.voter-map-label > .name {
+  font-size: 11px;
+  font-weight: 600;
+}
+.voter-map-label > .parts {
+  font-size: 10px;
 }

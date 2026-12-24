@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { env } from '@/lib/env'
 import { findNavItem, mainNavigation } from './navigation'
 
 const paths = mainNavigation.flatMap((s) => s.items.map((i) => i.path))
@@ -9,8 +10,8 @@ describe('navigation', () => {
     expect(findNavItem('/masters/constituency')?.item.label).toBe('Constituency profile')
   })
 
-  it('hides the AI Assistant unless VITE_ENABLE_ASSISTANT is true', () => {
-    expect(paths).not.toContain('/assistant')
+  it('shows the AI Assistant only when VITE_ENABLE_ASSISTANT is true', () => {
+    expect(paths.includes('/assistant')).toBe(env.VITE_ENABLE_ASSISTANT)
   })
 
   it('gives every top-level entry a translation key', () => {

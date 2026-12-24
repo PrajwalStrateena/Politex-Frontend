@@ -14,7 +14,7 @@ import {
 } from '@/api/privacyApi'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { inputClass } from '@/features/masters/components/master-form-dialog'
+import { FieldShell, inputClass } from '@/features/masters/components/master-form-dialog'
 import { formatDateTime } from '@/lib/format'
 
 /**
@@ -311,11 +311,12 @@ function EraseCard() {
         description={`${found?.items.length ?? 0} complaint(s) found. ${pending.length} still hold citizen details.`}
         footer={
           <>
-            <Button variant="outline" onClick={() => setFound(null)}>
+            <Button variant="ghost" size="sm" onClick={() => setFound(null)}>
               Cancel
             </Button>
             <Button
               variant="destructive"
+              size="sm"
               disabled={pending.length === 0 || reason.trim().length < 5 || erase.isPending}
               onClick={() => void confirm()}
             >
@@ -337,16 +338,22 @@ function EraseCard() {
             </li>
           ))}
         </ul>
-        <label htmlFor={ids.reason} className="mt-3 flex flex-col gap-1 text-sm font-medium">
-          How the citizen asked (kept in the audit log)
-          <input
+        <div className="mt-4">
+          <FieldShell
             id={ids.reason}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Asked in person at the office, 18 Dec"
-            className={inputClass}
-          />
-        </label>
+            label="How the citizen asked"
+            required
+            help="Kept in the audit log. At least 5 characters."
+          >
+            <input
+              id={ids.reason}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Asked in person at the office, 18 Dec"
+              className={inputClass}
+            />
+          </FieldShell>
+        </div>
       </Dialog>
     </Card>
   )

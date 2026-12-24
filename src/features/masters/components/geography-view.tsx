@@ -19,7 +19,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Panel } from '@/components/ui/panel'
 import { cn } from '@/lib/utils'
 import type { MasterConfig } from '../types'
-import { MasterFormDialog } from './master-form-dialog'
+import { inputClass, MasterFormDialog } from './master-form-dialog'
 import { MasterTable } from './master-table'
 
 type GeoDialog =
@@ -527,7 +527,7 @@ function MoveDialog({ node, onClose }: { node: MasterRecord; onClose: () => void
                 setParentLevel(e.target.value as GeoLevel)
                 setParentId('')
               }}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className={inputClass}
             >
               {parentLevels.map((level) => (
                 <option key={level} value={level}>
@@ -546,7 +546,7 @@ function MoveDialog({ node, onClose }: { node: MasterRecord; onClose: () => void
             value={parentId}
             onChange={(e) => setParentId(e.target.value)}
             disabled={options.isPending}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className={inputClass}
           >
             <option value="">{options.isPending ? 'Loading…' : 'Select…'}</option>
             {options.data

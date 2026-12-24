@@ -13,9 +13,10 @@ import {
   type WorkRecord,
 } from '@/api/workDoneApi'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
+import { ConfirmDialog, Dialog } from '@/components/ui/dialog'
+import { FormError } from '@/components/ui/form'
 import { PlaceSelect } from '@/features/grievances/components/place-select'
-import { inputClass } from '@/features/masters/components/master-form-dialog'
+import { FieldShell, inputClass } from '@/features/masters/components/master-form-dialog'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { formatDate, number } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -103,11 +104,12 @@ export function WorkDonePage() {
     }
   }
 
+  const [deleting, setDeleting] = useState<WorkRecord | null>(null)
   const onDelete = async (w: WorkRecord) => {
-    if (!window.confirm(`Delete the record for ${w.name}? This cannot be undone.`)) return
     try {
       await remove.mutateAsync(w.id)
       toast.success('Record deleted')
+      setDeleting(null)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not delete')
     }
@@ -266,7 +268,7 @@ export function WorkDonePage() {
                           variant="ghost"
                           size="icon"
                           aria-label={`Delete ${w.name}`}
-                          onClick={() => void onDelete(w)}
+                          onClick={() => setDeleting(w)}
                         >
                           <Trash2 className="size-4" />
                         </Button>
@@ -313,25 +315,38 @@ export function WorkDonePage() {
       {editing && (
         <WorkDialog record={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />
       )}
+      <ConfirmDialog
+        open={deleting !== null}
+        title="Delete record?"
+        message={`The record for ${deleting?.name ?? ''} will be removed permanently.`}
+        confirmLabel="Delete"
+        destructive
+        busy={remove.isPending}
+        onConfirm={() => deleting && void onDelete(deleting)}
+        onClose={() => setDeleting(null)}
+      />
     </div>
   )
 }
 
 // ------------------------------------------------------------------ add / edit
 
+type WorkForm = {
+  type: string
+  name: string
+  mobile: string
+  geoId: string
+  description: string
+  date: string
+}
+
 function WorkDialog({ record, onClose }: { record: WorkRecord | null; onClose: () => void }) {
   const { language } = useLanguage()
   const types = useWorkTypes()
   const { save } = useWorkDoneMutations()
-  const ids = {
-    type: useId(),
-    name: useId(),
-    mobile: useId(),
-    place: useId(),
-    description: useId(),
-    date: useId(),
-  }
-  const [form, setForm] = useState({
+  const id = useId()
+  const formId = `${id}-form`
+  const [form, setForm] = useState<WorkForm>({
     type: record?.type ?? '',
     name: record?.name ?? '',
     // The API returns the full number only to some roles; a masked one starts blank and is kept if left blank
@@ -340,16 +355,34 @@ function WorkDialog({ record, onClose }: { record: WorkRecord | null; onClose: (
     description: record?.description ?? '',
     date: record?.date ?? indiaToday(),
   })
+  const [errors, setErrors] = useState<Partial<Record<keyof WorkForm, string>>>({})
   const [error, setError] = useState<string | null>(null)
-  const update = (changes: Partial<typeof form>) => setForm((f) => ({ ...f, ...changes }))
+  const update = (changes: Partial<WorkForm>) => {
+    setForm((f) => ({ ...f, ...changes }))
+    setErrors((e) => {
+      const rest = { ...e }
+      for (const k of Object.keys(changes)) delete rest[k as keyof WorkForm]
+      return rest
+    })
+  }
   const masked = Boolean(record?.mobile?.startsWith('*'))
+  const a11y = (key: keyof WorkForm) => ({
+    id: `${id}-${key}`,
+    'aria-invalid': Boolean(errors[key]) || undefined,
+  })
 
-  const submit = async () => {
-    if (!form.type || !form.name.trim() || !form.geoId || form.description.trim().length < 5) {
-      setError('Fill in the type of help, name, village and details (at least 5 characters).')
-      return
-    }
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const found: typeof errors = {}
+    if (!form.type) found.type = 'Choose the type of help'
+    if (!form.date) found.date = 'Enter the date'
+    if (form.name.trim().length < 2) found.name = 'Enter the name'
+    if (!form.geoId) found.geoId = 'Choose a village or ward'
+    if (form.description.trim().length < 5) found.description = 'At least 5 characters'
+    setErrors(found)
+    if (Object.keys(found).length) return
     const mobile = form.mobile.trim()
+    setError(null)
     try {
       await save.mutateAsync({
         id: record?.id,
@@ -358,105 +391,110 @@ function WorkDialog({ record, onClose }: { record: WorkRecord | null; onClose: (
       })
       toast.success(record ? 'Record updated' : 'Work recorded')
       onClose()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save')
     }
   }
 
-  const field = 'flex flex-col gap-1.5 text-xs font-medium'
   return (
     <Dialog
       open
+      size="lg"
       onClose={onClose}
-      title={record ? `Edit: ${record.name}` : 'Add work done'}
+      title={record ? `Edit ${record.name}` : 'Add work done'}
       description="Help given to a person: a job, a scheme, medical help, a certificate…"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button size="sm" onClick={() => void submit()} disabled={save.isPending}>
+          <Button type="submit" form={formId} size="sm" disabled={save.isPending}>
             {save.isPending ? 'Saving…' : 'Save'}
           </Button>
         </>
       }
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label htmlFor={ids.type} className={field}>
-          Help given *
-          <select
-            id={ids.type}
-            className={inputClass}
-            value={form.type}
-            onChange={(e) => update({ type: e.target.value })}
+      <form id={formId} onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FieldShell id={`${id}-type`} label="Help given" required error={errors.type}>
+            <select
+              {...a11y('type')}
+              className={inputClass}
+              value={form.type}
+              onChange={(e) => update({ type: e.target.value })}
+            >
+              <option value="">Select…</option>
+              {types.data?.types.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {(language === 'mr' && t.labelMr) || t.label}
+                </option>
+              ))}
+            </select>
+          </FieldShell>
+          <FieldShell id={`${id}-date`} label="Date" required error={errors.date}>
+            <input
+              {...a11y('date')}
+              type="date"
+              className={inputClass}
+              max={indiaToday()}
+              value={form.date}
+              onChange={(e) => update({ date: e.target.value })}
+            />
+          </FieldShell>
+          <FieldShell id={`${id}-name`} label="Name" required error={errors.name}>
+            <input
+              {...a11y('name')}
+              className={inputClass}
+              maxLength={120}
+              value={form.name}
+              onChange={(e) => update({ name: e.target.value })}
+            />
+          </FieldShell>
+          <FieldShell
+            id={`${id}-mobile`}
+            label="Mobile"
+            help={
+              masked
+                ? `The saved number ending ${record!.mobile!.slice(-4)} is kept if left blank.`
+                : undefined
+            }
           >
-            <option value="">Select…</option>
-            {types.data?.types.map((t) => (
-              <option key={t.value} value={t.value}>
-                {(language === 'mr' && t.labelMr) || t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor={ids.date} className={field}>
-          Date *
-          <input
-            id={ids.date}
-            type="date"
-            className={inputClass}
-            max={indiaToday()}
-            value={form.date}
-            onChange={(e) => update({ date: e.target.value })}
-          />
-        </label>
-        <label htmlFor={ids.name} className={field}>
-          Name *
-          <input
-            id={ids.name}
-            className={inputClass}
-            maxLength={120}
-            value={form.name}
-            onChange={(e) => update({ name: e.target.value })}
-          />
-        </label>
-        <label htmlFor={ids.mobile} className={field}>
-          Mobile
-          <input
-            id={ids.mobile}
-            type="tel"
-            className={inputClass}
-            maxLength={20}
-            placeholder={masked ? `Saved number ending ${record!.mobile!.slice(-4)} is kept` : ''}
-            value={form.mobile}
-            onChange={(e) => update({ mobile: e.target.value })}
-          />
-        </label>
-        <label htmlFor={ids.place} className={`${field} sm:col-span-2`}>
-          Village / ward *
-          <PlaceSelect
-            id={ids.place}
-            value={form.geoId}
-            onChange={(e) => update({ geoId: e.target.value })}
-          />
-        </label>
-        <label htmlFor={ids.description} className={`${field} sm:col-span-2`}>
-          Details *
-          <textarea
-            id={ids.description}
-            rows={3}
-            maxLength={1000}
-            className={`${inputClass} h-auto py-2`}
-            placeholder="e.g. Recommendation letter for the MIDC job fair; selected as machine operator"
-            value={form.description}
-            onChange={(e) => update({ description: e.target.value })}
-          />
-        </label>
-      </div>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-critical">
-          {error}
-        </p>
-      )}
+            <input
+              {...a11y('mobile')}
+              type="tel"
+              className={inputClass}
+              maxLength={20}
+              value={form.mobile}
+              onChange={(e) => update({ mobile: e.target.value })}
+            />
+          </FieldShell>
+          <FieldShell id={`${id}-geoId`} label="Village or ward" required wide error={errors.geoId}>
+            <PlaceSelect
+              {...a11y('geoId')}
+              value={form.geoId}
+              onChange={(e) => update({ geoId: e.target.value })}
+            />
+          </FieldShell>
+          <FieldShell
+            id={`${id}-description`}
+            label="Details"
+            required
+            wide
+            error={errors.description}
+          >
+            <textarea
+              {...a11y('description')}
+              rows={3}
+              maxLength={1000}
+              className={`${inputClass} h-auto py-2`}
+              placeholder="e.g. Recommendation letter for the MIDC job fair; selected as machine operator"
+              value={form.description}
+              onChange={(e) => update({ description: e.target.value })}
+            />
+          </FieldShell>
+        </div>
+        <FormError>{error}</FormError>
+      </form>
     </Dialog>
   )
 }

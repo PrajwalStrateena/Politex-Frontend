@@ -6,6 +6,7 @@ import { Sidebar } from '@/components/layout/sidebar'
 import { findNavItem, mainNavigation, type NavItem } from '@/config/navigation'
 import { env } from '@/lib/env'
 import { useT } from '@/lib/i18n'
+import { useTerm } from '@/lib/i18n/terms'
 import { useUiStore } from '@/store/ui-store'
 
 function LogoMark() {
@@ -23,12 +24,13 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const active = findNavItem(pathname)
   const t = useT()
-  // Menu labels in the user's language (English when a label has no key)
-  const label = (item: NavItem) => (item.labelKey ? t(item.labelKey) : item.label)
+  const tt = useTerm()
+  // Menu labels in the user's language: a translation key, else the glossary (Masters sub-menu), else English
+  const label = (item: NavItem) => (item.labelKey ? t(item.labelKey) : tt(item.label))
   const sections = useMemo(() => {
     const tr = (item: NavItem): NavItem => ({
       ...item,
-      label: item.labelKey ? t(item.labelKey) : item.label,
+      label: item.labelKey ? t(item.labelKey) : tt(item.label),
       children: item.children?.map(tr),
     })
     return mainNavigation.map((s) => ({
@@ -36,7 +38,7 @@ export function AppLayout() {
       title: s.titleKey ? t(s.titleKey) : s.title,
       items: s.items.map(tr),
     }))
-  }, [t])
+  }, [t, tt])
   // Breadcrumb: a section title or, for sub-menu pages, the parent's label
   const sectionLabels = useMemo(
     () =>

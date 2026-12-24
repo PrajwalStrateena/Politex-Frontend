@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useState, type ReactNode } from 'react'
+import { Sparkles } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -11,8 +12,11 @@ import {
   type ComplaintDetail,
   type ComplaintInput,
 } from '@/api/complaintsApi'
+import { aiService, useAiStatus, type AiSuggestion } from '@/api/aiApi'
 import { useMasterOptions } from '@/api/mastersApi'
 import { Button } from '@/components/ui/button'
+import { AiSourceNote } from '@/features/ai/components/ai-draft-dialog'
+import { FormSection } from '@/components/ui/form'
 import { Dialog } from '@/components/ui/dialog'
 import {
   AsyncSelect,
@@ -87,7 +91,7 @@ export function ComplaintFormDialog(props: Props) {
     <Dialog
       open
       onClose={props.onClose}
-      size="sm"
+      size="xl"
       title={props.complaint ? `Edit ${props.complaint.ticketNo}` : 'Register a complaint'}
     >
       <p className={cn('text-sm', failed ? 'text-critical' : 'text-muted-foreground')}>
@@ -234,7 +238,7 @@ function ComplaintForm({ complaint, onClose, onSaved }: Props) {
           </div>
         )}
 
-        <Section title="Complaint">
+        <FormSection title="Complaint">
           <FieldShell id={`${id}-categoryId`} label="Category" required error={err('categoryId')}>
             <select
               {...a11y('categoryId')}
@@ -300,6 +304,16 @@ function ComplaintForm({ complaint, onClose, onSaved }: Props) {
               className={cn(inputClass, 'h-auto py-2')}
             />
           </FieldShell>
+          <AiSuggest
+            describe={() => form.getValues('description')}
+            onSuggest={(s) => {
+              if (s.category) {
+                setValue('categoryId', s.category, { shouldValidate: true })
+                onCategory(s.category)
+              }
+              if (s.priority) setValue('priorityId', s.priority, { shouldValidate: true })
+            }}
+          />
           <FieldShell
             id={`${id}-receivedAt`}
             label="Complaint date"
@@ -346,19 +360,68 @@ function ComplaintForm({ complaint, onClose, onSaved }: Props) {
               a11y={a11y('assignedCadre')}
             />
           </FieldShell>
-        </Section>
+        </FormSection>
       </form>
     </Dialog>
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * "Suggest with AI": reads the complaint text and picks the category and priority (staff can change them).
+ * Hidden when no AI model may see complaint text; the text goes only to a model on this computer unless the
+ * office allowed cloud use (AI_CLOUD_FOR_CITIZEN_DATA).
+ */
+function AiSuggest({
+  describe,
+  onSuggest,
+}: {
+  describe: () => string
+  onSuggest: (suggestion: AiSuggestion) => void
+}) {
+  const status = useAiStatus()
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<AiSuggestion | null>(null)
+  if (!status.data?.citizenData) return null
+
+  const run = async () => {
+    const text = describe().trim()
+    if (text.length < 10) {
+      toast.error('Type the complaint first (at least 10 characters).')
+      return
+    }
+    setBusy(true)
+    try {
+      const suggestion = await aiService.suggest(text)
+      setResult(suggestion)
+      onSuggest(suggestion)
+      if (!suggestion.category) toast.error('AI could not pick a category. Choose one yourself.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'AI could not answer')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-        {title}
-      </h3>
-      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
-    </section>
+    <div className="flex flex-col gap-1.5 sm:col-span-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => void run()}
+        >
+          <Sparkles className={cn('size-4 text-accent', busy && 'animate-pulse')} aria-hidden />
+          {busy ? 'Reading the complaint…' : 'Suggest category and priority'}
+        </Button>
+        {result?.summary && !busy && (
+          <p className="text-xs">
+            <span className="font-medium">In short:</span> {result.summary}
+          </p>
+        )}
+      </div>
+      {result && !busy && <AiSourceNote provider={result.provider} local={result.private} />}
+    </div>
   )
 }

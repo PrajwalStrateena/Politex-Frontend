@@ -13,6 +13,7 @@ import { type LocalName, type MasterRecord } from '@/api/mastersApi'
 import { geoLevelLabel } from '@/api/referenceApi'
 import { StatusLabel, type StatusTone } from '@/components/ui/status-label'
 import { maskValue } from '@/lib/format'
+import { useTerm } from '@/lib/i18n/terms'
 import { cn, readPath } from '@/lib/utils'
 import type { MasterColumn } from '../types'
 
@@ -33,6 +34,7 @@ const empty = <span className="text-muted-foreground">—</span>
 
 /** Render one column of a master record according to its type. */
 export function MasterCell({ column, row }: { column: MasterColumn; row: MasterRecord }) {
+  const tt = useTerm()
   const value = readPath(row, column.key)
 
   switch (column.type) {
@@ -66,12 +68,12 @@ export function MasterCell({ column, row }: { column: MasterColumn; row: MasterR
       )
     case 'status':
       return value ? (
-        <StatusLabel icon={CircleCheck} tone="good" label="Active" />
+        <StatusLabel icon={CircleCheck} tone="good" label={tt('Active')} />
       ) : (
         <StatusLabel
           icon={CircleMinus}
           tone="neutral"
-          label="Inactive"
+          label={tt('Inactive')}
           className="text-muted-foreground"
         />
       )

@@ -1,7 +1,7 @@
-import { Bell, Search } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { AccountMenu } from '@/features/auth'
+import { CommandPalette } from '@/features/search/command-palette'
+import { NotificationBell } from '@/features/notifications/components/notification-bell'
 import { useNow } from '@/hooks/use-now'
 
 const clock = new Intl.DateTimeFormat('en-US', {
@@ -11,27 +11,13 @@ const clock = new Intl.DateTimeFormat('en-US', {
   hour12: false,
 })
 
-/** Right side of the app header. Search and notifications are placeholders; the account menu is live. */
+/** Right side of the app header. Search (Ctrl+K), notifications and the account menu. */
 export function HeaderActions() {
   const now = useNow()
 
   return (
     <>
-      <label className="relative mr-1 hidden md:block">
-        <span className="sr-only">Search</span>
-        <Search
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <input
-          type="search"
-          placeholder="Search…"
-          className="h-8 w-64 rounded-md border bg-background pr-12 pl-8 text-xs outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/40"
-        />
-        <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border bg-muted px-1 font-mono text-[10px] text-muted-foreground">
-          Ctrl K
-        </kbd>
-      </label>
+      <CommandPalette />
 
       <span className="hidden items-center gap-1.5 px-2 font-mono text-xs text-muted-foreground tabular-nums sm:flex">
         <span className="size-1.5 animate-pulse rounded-full bg-good" aria-hidden />
@@ -40,9 +26,7 @@ export function HeaderActions() {
 
       <ThemeToggle />
 
-      <Button variant="ghost" size="icon" aria-label="Notifications">
-        <Bell className="size-4" />
-      </Button>
+      <NotificationBell />
 
       <AccountMenu />
     </>

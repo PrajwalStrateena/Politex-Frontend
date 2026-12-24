@@ -4,20 +4,15 @@ import { toast } from 'sonner'
 import { ApiError } from '@/api/apiClient'
 import { useAuthMutations, useMe } from '@/api/authApi'
 import { Button } from '@/components/ui/button'
-import { inputClass } from '@/features/masters/components/master-form-dialog'
+import { Dialog } from '@/components/ui/dialog'
+import { FormError } from '@/components/ui/form'
+import { FieldShell, inputClass } from '@/features/masters/components/master-form-dialog'
 import { cn } from '@/lib/utils'
 
 const MIN = 10
 
-/** Current + new + confirm. Used for the forced first-sign-in change and from the account menu. */
-export function ChangePasswordForm({
-  onDone,
-  submitLabel = 'Change password',
-}: {
-  onDone?: () => void
-  submitLabel?: string
-}) {
-  const id = useId()
+/** Current + new + confirm, the rules as you type, and saving. Shared by the page form and the dialog. */
+function useChangePassword(onDone?: () => void) {
   const me = useMe()
   const { changePassword } = useAuthMutations()
   const [current, setCurrent] = useState('')
@@ -54,47 +49,57 @@ export function ChangePasswordForm({
     }
   }
 
-  const field = (
-    key: string,
-    label: string,
-    value: string,
-    set: (v: string) => void,
-    auto: string,
-  ) => (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={`${id}-${key}`} className="text-xs font-medium">
-        {label}
-      </label>
-      <input
-        id={`${id}-${key}`}
-        type={show ? 'text' : 'password'}
-        autoComplete={auto}
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        className={cn(inputClass, 'h-10')}
-      />
-    </div>
-  )
+  return {
+    values: { current, next, confirm },
+    setters: { current: setCurrent, next: setNext, confirm: setConfirm },
+    show,
+    setShow,
+    rules,
+    ready,
+    error,
+    submit,
+    pending: changePassword.isPending,
+  }
+}
 
+type PasswordState = ReturnType<typeof useChangePassword>
+
+const FIELDS = [
+  { key: 'current', label: 'Current password', auto: 'current-password' },
+  { key: 'next', label: 'New password', auto: 'new-password' },
+  { key: 'confirm', label: 'Type the new password again', auto: 'new-password' },
+] as const
+
+function PasswordFields({ state }: { state: PasswordState }) {
+  const id = useId()
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      {field('current', 'Current password', current, setCurrent, 'current-password')}
-      {field('next', 'New password', next, setNext, 'new-password')}
-      {field('confirm', 'Type the new password again', confirm, setConfirm, 'new-password')}
+    <>
+      {FIELDS.map((f) => (
+        <FieldShell key={f.key} id={`${id}-${f.key}`} label={f.label} required>
+          <input
+            id={`${id}-${f.key}`}
+            type={state.show ? 'text' : 'password'}
+            autoComplete={f.auto}
+            value={state.values[f.key]}
+            onChange={(e) => state.setters[f.key](e.target.value)}
+            className={inputClass}
+          />
+        </FieldShell>
+      ))}
       <button
         type="button"
-        onClick={() => setShow((s) => !s)}
+        onClick={() => state.setShow((s) => !s)}
         className="inline-flex items-center gap-1.5 self-start text-xs text-muted-foreground hover:text-foreground"
       >
-        {show ? (
+        {state.show ? (
           <EyeOff className="size-3.5" aria-hidden />
         ) : (
           <Eye className="size-3.5" aria-hidden />
         )}
-        {show ? 'Hide passwords' : 'Show passwords'}
+        {state.show ? 'Hide passwords' : 'Show passwords'}
       </button>
       <ul className="grid gap-1 text-xs sm:grid-cols-2" aria-label="Password rules">
-        {rules.map((r) => (
+        {state.rules.map((r) => (
           <li
             key={r.text}
             className={cn(
@@ -111,14 +116,55 @@ export function ChangePasswordForm({
           </li>
         ))}
       </ul>
-      {error && (
-        <p role="alert" className="rounded-lg bg-critical/10 px-3 py-2 text-sm text-critical">
-          {error}
-        </p>
-      )}
-      <Button type="submit" disabled={!ready || changePassword.isPending}>
-        {changePassword.isPending ? 'Saving…' : submitLabel}
+      <FormError>{state.error}</FormError>
+    </>
+  )
+}
+
+/** The forced change at first sign-in: a full-width form with its own button. */
+export function ChangePasswordForm({
+  onDone,
+  submitLabel = 'Change password',
+}: {
+  onDone?: () => void
+  submitLabel?: string
+}) {
+  const state = useChangePassword(onDone)
+  return (
+    <form onSubmit={state.submit} className="flex flex-col gap-4" noValidate>
+      <PasswordFields state={state} />
+      <Button type="submit" disabled={!state.ready || state.pending}>
+        {state.pending ? 'Saving…' : submitLabel}
       </Button>
     </form>
+  )
+}
+
+/** From the account menu: the same fields in the standard dialog, Cancel and Save in the footer. */
+export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
+  const state = useChangePassword(onClose)
+  const formId = useId()
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="sm"
+      title="Change password"
+      description="Your other devices will be signed out."
+      footer={
+        <>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} size="sm" disabled={!state.ready || state.pending}>
+            {state.pending ? 'Saving…' : 'Change password'}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={state.submit} className="flex flex-col gap-4" noValidate>
+        <PasswordFields state={state} />
+      </form>
+    </Dialog>
   )
 }
