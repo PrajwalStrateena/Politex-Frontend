@@ -7,6 +7,7 @@ import { ApiError } from '@/api/apiClient'
 import { usePermissions } from '@/api/authApi'
 import { complaintsService, useComplaint, useComplaintsMeta } from '@/api/complaintsApi'
 import { Button } from '@/components/ui/button'
+import { Loader, Spinner } from '@/components/ui/loader'
 import { Panel } from '@/components/ui/panel'
 import { AiDraftDialog } from '@/features/ai/components/ai-draft-dialog'
 import {
@@ -42,8 +43,7 @@ export function ComplaintPage() {
   const [drafting, setDrafting] = useState(false)
   const ai = useAiStatus()
 
-  if (query.isPending)
-    return <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+  if (query.isPending) return <Loader />
   if (query.isError) {
     const notFound = query.error instanceof ApiError && query.error.isNotFound
     return (
@@ -206,6 +206,8 @@ export function ComplaintPage() {
                         >
                           {contact ? (
                             <EyeOff className="size-3" aria-hidden />
+                          ) : revealing ? (
+                            <Spinner size="xs" />
                           ) : (
                             <Eye className="size-3" aria-hidden />
                           )}
@@ -232,6 +234,20 @@ export function ComplaintPage() {
                   {c.consentAt && ` · ${formatDateTime(c.consentAt)}`}
                   {c.noticeVersion && ` · notice ${c.noticeVersion}`}
                 </Fact>
+              )}
+              {c.consentBasis && c.consentBasis !== 'NO_PERSONAL_DATA' && (
+                <>
+                  <Fact label="Updates by SMS / WhatsApp">
+                    {c.consentUpdates === null ? 'Not asked' : c.consentUpdates ? 'Yes' : 'No'}
+                  </Fact>
+                  <Fact label="News from the office">
+                    {c.consentNewsletter === null
+                      ? 'Not asked'
+                      : c.consentNewsletter
+                        ? 'Yes'
+                        : 'No'}
+                  </Fact>
+                </>
               )}
             </dl>
           </Panel>

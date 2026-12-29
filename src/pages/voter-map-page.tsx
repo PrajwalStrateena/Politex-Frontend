@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { usePermissions } from '@/api/authApi'
-import { constituency } from '@/api/referenceApi'
+import { constituency, constituencyLabel, townName } from '@/api/referenceApi'
 import {
   useLinkPart,
   useVoterMap,
@@ -14,6 +14,7 @@ import {
   type UnlinkedPart,
 } from '@/api/voterRollApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { Panel } from '@/components/ui/panel'
 import { StatTile } from '@/components/ui/stat-tile'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
@@ -48,7 +49,7 @@ function partRange(p: Pick<MapPlace, 'partFrom' | 'partTo'>, mr: boolean) {
 type ColourBy = 'circle' | 'electors'
 
 /**
- * Voter map: AC 217 drawn like the Collector's constituency map. Villages are filled by revenue circle (mahsul
+ * Voter map: the office's assembly constituency drawn like the Collector's constituency map. Villages are filled by revenue circle (mahsul
  * mandal) and labelled with their polling station parts; the switch shades them by electors from the voter roll
  * instead. Outside the constituency is greyed out. Counts only, no names; the names are on the Voter roll page.
  */
@@ -106,11 +107,11 @@ export function VoterMapPage() {
           </span>
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
-              {mr ? '२१७ संगमनेर विधानसभा मतदारसंघ' : 'Voter map'}
+              {mr ? `${constituencyLabel(true)} विधानसभा मतदारसंघ` : 'Voter map'}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {query.data?.acNumber ?? 217} – Sangamner: villages by revenue circle with their
-              polling stations, and electors from the voter roll. Click a village for details.
+              {constituencyLabel()}: villages by revenue circle with their polling stations, and
+              electors from the voter roll. Click a village for details.
             </p>
           </div>
         </div>
@@ -189,9 +190,12 @@ export function VoterMapPage() {
                   onSelect={setSelected}
                 />
                 <div className="pointer-events-none absolute top-3 left-14 z-[1000] max-w-[calc(100%-7rem)] rounded-lg border bg-card/95 px-3 py-2 shadow-card backdrop-blur">
-                  <p className="text-sm leading-tight font-semibold">२१७ संगमनेर विधानसभा मतदारसंघ</p>
+                  <p className="text-sm leading-tight font-semibold">
+                    {constituencyLabel(true)} विधानसभा मतदारसंघ
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    AC 217 Sangamner · Ahilyanagar district
+                    AC {constituencyLabel()}
+                    {constituency()?.district ? ` · ${constituency()!.district} district` : ''}
                     {constituency()?.lokSabha ? ` · ${constituency()!.lokSabha} Lok Sabha` : ''}
                   </p>
                 </div>
@@ -225,14 +229,14 @@ export function VoterMapPage() {
                       onChange={(e) => setShowOutside(e.target.checked)}
                       className="size-3.5 accent-primary"
                     />
-                    Show {outside.length} tehsil villages outside AC 217
+                    Show {outside.length} tehsil villages outside AC {constituency()?.acNumber}
                   </label>
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                Villages, circles and polling station numbers from the AC 217 map of the Collector
-                and District Election Officer, Ahmednagar. Outlines: Census 2011 village boundaries
-                (DataMeet, ODbL). Part numbers were copied from the picture: check them against the
+                Villages, circles and polling station numbers from the constituency map of the
+                District Election Officer; outlines from Census 2011 village boundaries (DataMeet,
+                ODbL), as loaded for this office. Check part numbers copied from a map against the
                 CEO polling station list.
               </p>
               {notPlaced.length > 0 && (
@@ -273,7 +277,7 @@ export function VoterMapPage() {
                     />
                   </header>
                   {query.isPending ? (
-                    <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+                    <Loader />
                   ) : (
                     <ul className="max-h-[34rem] divide-y overflow-y-auto">
                       {listed.map((p) => (
@@ -443,7 +447,7 @@ function PlaceDetail({
               {(mr && circle.nameMr) || circle.name}
             </>
           ) : (
-            'Not in AC 217'
+            `Not in AC ${constituency()?.acNumber ?? ''}`
           )}
         </dd>
         <dt className="text-muted-foreground">Polling stations</dt>
@@ -839,7 +843,7 @@ function VoterLeafletMap({
   }, [])
 
   // The constituency alone: everything outside its line hidden under a solid fill the colour of the map
-  // background, so only Sangamner shows and the view is held to it
+  // background, so only the constituency shows and the view is held to it
   useEffect(() => {
     const m = map.current
     if (!m || !area.current || !boundary) return
@@ -990,7 +994,7 @@ function VoterLeafletMap({
           icon: L.divIcon({
             className: 'voter-map-label',
             html:
-              `<span><span class="name">${p.level === 'ulb' ? (mr ? 'संगमनेर' : 'Sangamner') : nameOf(p)}</span>` +
+              `<span><span class="name">${p.level === 'ulb' ? townName(nameOf(p)) : nameOf(p)}</span>` +
               (parts ? `<span class="parts">${parts}</span>` : '') +
               '</span>',
             iconSize: [0, 0],

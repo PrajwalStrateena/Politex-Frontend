@@ -56,7 +56,12 @@ export function ResetPasswordDialog({
             <Button variant="ghost" size="sm" onClick={onClose}>
               Cancel
             </Button>
-            <Button size="sm" onClick={run} disabled={resetPassword.isPending}>
+            <Button
+              loading={resetPassword.isPending}
+              size="sm"
+              onClick={run}
+              disabled={resetPassword.isPending}
+            >
               <KeyRound className="size-4" aria-hidden />
               {resetPassword.isPending ? 'Creating…' : 'Create one-time password'}
             </Button>

@@ -56,6 +56,22 @@ export interface EraseCandidate {
   anonymisedAt: string | null
 }
 
+export type ContractStatus = 'SIGNED' | 'PENDING' | 'NOT_NEEDED'
+
+/** A company that processes citizens' data for the office (Politex-Backend app/services/processors.py) */
+export interface Processor {
+  name: string
+  purpose: string
+  location: string
+  dataShared: string
+  contract: ContractStatus
+  /** YYYY-MM-DD */
+  signedOn: string | null
+  notes: string | null
+  /** An AI provider from the server settings: name, purpose and place come from there */
+  automatic?: boolean
+}
+
 const clean = (params: object) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''))
 
@@ -77,6 +93,9 @@ export const privacyService = {
     apiClient.post<{ erased: number; tickets: string[] }>('/privacy/erase', t),
   runRetention: () =>
     apiClient.post<{ days: number | null; anonymised: number }>('/privacy/retention/run'),
+  processors: () => apiClient.get<Processor[]>('/privacy/processors'),
+  saveProcessors: (items: Omit<Processor, 'automatic'>[]) =>
+    apiClient.put<Processor[]>('/privacy/processors', { items }),
 }
 
 export const privacyKeys = {
@@ -123,5 +142,12 @@ export function usePrivacyMutations() {
       onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['complaints'] }),
     }),
     runRetention: useMutation({ mutationFn: privacyService.runRetention }),
+    saveProcessors: useMutation({
+      mutationFn: privacyService.saveProcessors,
+      onSuccess: (saved) => queryClient.setQueryData(['privacy', 'processors'], saved),
+    }),
   }
 }
+
+export const useProcessors = (enabled = true) =>
+  useQuery({ queryKey: ['privacy', 'processors'], queryFn: privacyService.processors, enabled })

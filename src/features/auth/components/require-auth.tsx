@@ -5,6 +5,7 @@ import { Navigate, useLocation } from 'react-router'
 import { ApiError, UNAUTHORIZED_EVENT } from '@/api/apiClient'
 import { authKeys, useAuthMutations, useMe } from '@/api/authApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { ChangePasswordForm } from './change-password-form'
 
 /**
@@ -33,8 +34,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
   if (me.isPending) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
-        Loading…
+      <div className="flex min-h-dvh items-center justify-center">
+        <Loader size="lg" />
       </div>
     )
   }

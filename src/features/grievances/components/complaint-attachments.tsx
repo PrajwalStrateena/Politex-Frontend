@@ -3,6 +3,7 @@ import { useId, useRef } from 'react'
 import { toast } from 'sonner'
 import { attachmentUrl, useComplaintMutations, type ComplaintDetail } from '@/api/complaintsApi'
 import { fileSize, formatDateTime } from '@/lib/format'
+import { Spinner } from '@/components/ui/loader'
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
 const MAX_MB = 10
@@ -78,7 +79,7 @@ export function ComplaintAttachments({
             htmlFor={id}
             className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-primary/50 hover:bg-muted"
           >
-            <Upload className="size-4" aria-hidden />
+            {upload.isPending ? <Spinner /> : <Upload className="size-4" aria-hidden />}
             {upload.isPending ? 'Uploading…' : 'Attach photo or PDF'}
           </label>
           <p className="mt-1 text-[11px] text-muted-foreground">

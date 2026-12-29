@@ -107,6 +107,7 @@ export function ComplaintTimeline({
             className={cn(inputClass, 'h-auto py-2')}
           />
           <Button
+            loading={addEvent.isPending}
             type="submit"
             size="sm"
             className="self-end"

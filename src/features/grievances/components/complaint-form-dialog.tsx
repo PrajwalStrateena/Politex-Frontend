@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { AiSourceNote } from '@/features/ai/components/ai-draft-dialog'
 import { FormSection } from '@/components/ui/form'
 import { Dialog } from '@/components/ui/dialog'
+import { Loader } from '@/components/ui/loader'
 import {
   AsyncSelect,
   FieldShell,
@@ -41,14 +42,14 @@ const schema = z.object({
     .max(2000, 'At most 2,000 characters'),
   receivedAt: z.string().min(1, 'Enter when it was received'),
   languageCode: optional,
-  citizenName: optional,
+  // Required: a resolved complaint goes to Super Data, which is for calling the people helped
+  citizenName: z.string().trim().min(2, "Enter the citizen's name"),
   citizenMobile: z
     .string()
     .trim()
-    .optional()
+    .min(1, 'Enter the mobile number')
     .refine(
       (v) =>
-        !v ||
         // The API sends saved numbers masked (******1234); leaving it means "unchanged"
         /^\*{4,}\d{4}$/.test(v) ||
         /^(\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}$/.test(
@@ -95,7 +96,11 @@ export function ComplaintFormDialog(props: Props) {
       title={props.complaint ? `Edit ${props.complaint.ticketNo}` : 'Register a complaint'}
     >
       <p className={cn('text-sm', failed ? 'text-critical' : 'text-muted-foreground')}>
-        {failed ? `Could not load the form: ${failed.error?.message}` : 'Loading the form…'}
+        {failed ? (
+          `Could not load the form: ${failed.error?.message}`
+        ) : (
+          <Loader variant="inline" label="Loading the form…" />
+        )}
       </p>
     </Dialog>
   )
@@ -132,10 +137,14 @@ function ComplaintForm({ complaint, onClose, onSaved }: Props) {
           description: '',
           receivedAt: nowIstInput(),
           languageCode: 'MR',
+          citizenName: '',
+          citizenMobile: '',
         },
   })
   const { register, formState, setValue } = form
   const errors = formState.errors
+  // The triage suggestion this form used: saved with the complaint so its outcome is recorded
+  const [suggestionId, setSuggestionId] = useState<number | null>(null)
 
   // Picking a category fills in its default office and priority (staff can still change them)
   const onCategory = (value: string) => {
@@ -167,7 +176,7 @@ function ComplaintForm({ complaint, onClose, onSaved }: Props) {
         saved = await update.mutateAsync({ ticket: complaint.ticketNo, input: patch })
         toast.success(`Saved ${saved.ticketNo}`)
       } else {
-        saved = await create.mutateAsync(input)
+        saved = await create.mutateAsync({ ...input, aiSuggestionId: suggestionId })
         toast.success(`Registered ${saved.ticketNo}`)
       }
       onSaved?.(saved)
@@ -203,7 +212,7 @@ function ComplaintForm({ complaint, onClose, onSaved }: Props) {
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form={formId} size="sm" disabled={saving}>
+          <Button loading={saving} type="submit" form={formId} size="sm" disabled={saving}>
             {saving ? 'Saving…' : editing ? 'Save changes' : 'Register complaint'}
           </Button>
         </>
@@ -307,6 +316,7 @@ function ComplaintForm({ complaint, onClose, onSaved }: Props) {
           <AiSuggest
             describe={() => form.getValues('description')}
             onSuggest={(s) => {
+              setSuggestionId(s.suggestionId)
               if (s.category) {
                 setValue('categoryId', s.category, { shouldValidate: true })
                 onCategory(s.category)
@@ -335,12 +345,18 @@ function ComplaintForm({ complaint, onClose, onSaved }: Props) {
               <option value="EN">English</option>
             </select>
           </FieldShell>
-          <FieldShell id={`${id}-citizenName`} label="Citizen name" error={err('citizenName')}>
+          <FieldShell
+            id={`${id}-citizenName`}
+            label="Citizen name"
+            required
+            error={err('citizenName')}
+          >
             <input {...a11y('citizenName')} {...register('citizenName')} className={inputClass} />
           </FieldShell>
           <FieldShell
             id={`${id}-citizenMobile`}
             label="Mobile"
+            required
             error={err('citizenMobile')}
             help="+91, spaces and Marathi digits are fine."
           >
@@ -418,6 +434,13 @@ function AiSuggest({
         {result?.summary && !busy && (
           <p className="text-xs">
             <span className="font-medium">In short:</span> {result.summary}
+            {result.confidence !== null && result.confidence !== undefined && (
+              <span className="text-muted-foreground">
+                {' '}
+                · AI is {Math.round(result.confidence * 100)}% sure of the category
+                {result.confidence < 0.6 ? ': check it' : ''}
+              </span>
+            )}
           </p>
         )}
       </div>

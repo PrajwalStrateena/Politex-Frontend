@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: env.VITE_API_PROXY_TARGET || 'http://localhost:8080',
           changeOrigin: true,
+          // Multi-office backend in development: which office to open (needs ALLOW_TENANT_HEADER=true there)
+          headers: env.VITE_TENANT ? { 'X-Politex-Tenant': env.VITE_TENANT } : undefined,
         },
       },
     },

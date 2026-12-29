@@ -133,7 +133,7 @@ export function ChangePasswordForm({
   return (
     <form onSubmit={state.submit} className="flex flex-col gap-4" noValidate>
       <PasswordFields state={state} />
-      <Button type="submit" disabled={!state.ready || state.pending}>
+      <Button loading={state.pending} type="submit" disabled={!state.ready || state.pending}>
         {state.pending ? 'Saving…' : submitLabel}
       </Button>
     </form>
@@ -156,7 +156,13 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form={formId} size="sm" disabled={!state.ready || state.pending}>
+          <Button
+            loading={state.pending}
+            type="submit"
+            form={formId}
+            size="sm"
+            disabled={!state.ready || state.pending}
+          >
             {state.pending ? 'Saving…' : 'Change password'}
           </Button>
         </>

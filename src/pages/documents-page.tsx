@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { usePermissions } from '@/api/authApi'
 import { useDocConfig, useDocuments, useDocumentMutations, type DocType } from '@/api/documentsApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { Panel } from '@/components/ui/panel'
 import { DocumentView } from '@/features/documents/components/document-view'
 import { DOC_TYPE_LABEL, rupees, STATUS_LABEL } from '@/features/documents/labels'
@@ -136,7 +137,11 @@ function UploadPanel() {
           </label>
         </div>
         <div>
-          <Button disabled={!file || !chosen?.available || upload.isPending} onClick={onUpload}>
+          <Button
+            loading={upload.isPending}
+            disabled={!file || !chosen?.available || upload.isPending}
+            onClick={onUpload}
+          >
             <Upload className="size-4" aria-hidden />
             {upload.isPending ? 'Uploading…' : 'Upload and see the cost'}
           </Button>
@@ -198,11 +203,13 @@ function History() {
           ) : (
             <tr>
               <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
-                {list.isPending
-                  ? 'Loading…'
-                  : list.isError
-                    ? `Could not load the list. ${list.error.message}`
-                    : 'No PDFs read yet.'}
+                {list.isPending ? (
+                  <Loader variant="inline" />
+                ) : list.isError ? (
+                  `Could not load the list. ${list.error.message}`
+                ) : (
+                  'No PDFs read yet.'
+                )}
               </td>
             </tr>
           )}

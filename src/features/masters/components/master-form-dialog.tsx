@@ -111,7 +111,13 @@ export function MasterFormDialog({
           <Button variant="ghost" size="sm" onClick={onClose}>
             {tt('Cancel')}
           </Button>
-          <Button type="submit" form={formId} size="sm" disabled={form.formState.isSubmitting}>
+          <Button
+            loading={form.formState.isSubmitting}
+            type="submit"
+            form={formId}
+            size="sm"
+            disabled={form.formState.isSubmitting}
+          >
             {form.formState.isSubmitting ? tt('Saving…') : tt('Save')}
           </Button>
         </>

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import { usePermissions } from '@/api/authApi'
 import { useAuditLog, useAuditOptions } from '@/api/privacyApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
 import { formatDateTime, number } from '@/lib/format'
 
@@ -162,7 +163,7 @@ export function AuditPage() {
           {number.format(total)} entr{total === 1 ? 'y' : 'ies'}
         </header>
         {list.isPending ? (
-          <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+          <Loader />
         ) : list.isError ? (
           <p role="alert" className="p-4 text-sm text-critical">
             {list.error.message}

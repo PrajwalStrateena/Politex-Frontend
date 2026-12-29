@@ -16,6 +16,8 @@ export type Permission =
   | 'pii.reveal'
   | 'events.view'
   | 'events.manage'
+  | 'expenses.view'
+  | 'expenses.manage'
   | 'documents.read'
   | 'campaign.view'
 

@@ -74,7 +74,12 @@ export function StatusChangeDialog({ complaint, status, onClose }: Props) {
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button size="sm" onClick={submit} disabled={changeStatus.isPending}>
+          <Button
+            loading={changeStatus.isPending}
+            size="sm"
+            onClick={submit}
+            disabled={changeStatus.isPending}
+          >
             {changeStatus.isPending ? 'Saving…' : `Mark ${status.name.toLowerCase()}`}
           </Button>
         </>

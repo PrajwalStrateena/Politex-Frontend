@@ -102,3 +102,20 @@ export const geoLevelParents = (code: unknown) =>
 export const permissionCodes = () => current.permissions.map((p) => p.code)
 export const cadreDesignations = () => current.cadreDesignations.map((d) => d.name)
 export const constituency = () => current.constituency
+
+/** "217 – Sangamner" for the signed-in office (Devanagari digits and the Marathi name when mr) */
+export const constituencyLabel = (mr = false) => {
+  const c = current.constituency
+  if (!c) return mr ? 'मतदारसंघ' : 'the constituency'
+  const number = mr ? c.acNumber.toLocaleString('mr-IN') : String(c.acNumber)
+  return `${number} – ${(mr && c.nameMr) || c.name}`
+}
+
+/** "Sangamner" from "Sangamner Municipal Council": the town's own name, for map labels */
+export const townName = (name: string) =>
+  name
+    .replace(
+      /\s*(Municipal Council|Municipal Corporation|Nagar Parishad|Nagar Panchayat|नगर ?परिषद|नगर ?पंचायत|महानगरपालिका|नगरपालिका)\s*$/i,
+      '',
+    )
+    .trim() || name

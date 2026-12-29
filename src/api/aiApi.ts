@@ -24,6 +24,8 @@ export interface AiStatus {
 
 export interface AiText {
   text: string
+  /** Stored in the suggestions queue: report what was done with it (aiService.decide) */
+  suggestionId?: number
   provider: string
   /** Ran on this computer: nothing left the office */
   private: boolean
@@ -33,6 +35,9 @@ export interface AiSuggestion {
   category: string | null
   priority: string | null
   summary: string | null
+  /** The model's own confidence in the category, 0 to 1 */
+  confidence: number | null
+  suggestionId: number
   provider: string
   private: boolean
 }
@@ -47,7 +52,15 @@ export const aiService = {
     apiClient.post<AiText>(`/ai/event/${id}/message`, { kind, language }),
   briefing: (language: AiLanguage, ward?: string) =>
     apiClient.post<AiText & { generatedAt: string }>('/ai/briefing', { language, ward }),
+  /** What staff did with a suggestion: used as it was, used after editing, or not used */
+  decide: (id: number, outcome: AiOutcome, text?: string) =>
+    apiClient.post<{ id: number; outcome: AiOutcome }>(`/ai/suggestions/${id}/decision`, {
+      outcome,
+      text,
+    }),
 }
+
+export type AiOutcome = 'ACCEPTED' | 'EDITED' | 'REJECTED'
 
 export const aiKeys = { status: ['ai', 'status'] as const }
 

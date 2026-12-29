@@ -1,4 +1,4 @@
-import { Eraser, Lock, RefreshCw, Save } from 'lucide-react'
+import { Eraser, Lock, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -8,12 +8,16 @@ import {
   usePrivacyContact,
   usePrivacyMutations,
   usePrivacySettings,
+  useProcessors,
+  type ContractStatus,
   type EraseCandidate,
   type EraseTarget,
   type PrivacySettings,
+  type Processor,
 } from '@/api/privacyApi'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { Loader } from '@/components/ui/loader'
 import { FieldShell, inputClass } from '@/features/masters/components/master-form-dialog'
 import { formatDateTime } from '@/lib/format'
 
@@ -47,7 +51,7 @@ export function PrivacyPage() {
         </div>
       </div>
       {settings.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <Loader />
       ) : settings.isError ? (
         <p role="alert" className="text-sm text-critical">
           {settings.error.message}
@@ -55,6 +59,7 @@ export function PrivacyPage() {
       ) : (
         <SettingsForm key={JSON.stringify(settings.data)} initial={settings.data} />
       )}
+      <ProcessorsCard />
       <EraseCard />
     </div>
   )
@@ -69,7 +74,7 @@ function ContactOnly() {
       <h1 className="text-2xl font-bold tracking-tight">Privacy</h1>
       <Card title="Privacy contact">
         {contact.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <Loader />
         ) : c?.name ? (
           <p className="text-sm">
             Questions about citizen data, a citizen asking for their details to be removed, or a
@@ -221,8 +226,9 @@ function SettingsForm({ initial }: { initial: PrivacySettings }) {
       </Card>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={save.isPending}>
-          <Save className="size-4" aria-hidden /> {save.isPending ? 'Saving…' : 'Save'}
+        <Button loading={save.isPending} type="submit" disabled={save.isPending}>
+          {!save.isPending && <Save className="size-4" aria-hidden />}{' '}
+          {save.isPending ? 'Saving…' : 'Save'}
         </Button>
       </div>
     </form>
@@ -299,7 +305,12 @@ function EraseCard() {
             className={inputClass}
           />
         </label>
-        <Button type="submit" variant="outline" disabled={looking || value.trim() === ''}>
+        <Button
+          loading={looking}
+          type="submit"
+          variant="outline"
+          disabled={looking || value.trim() === ''}
+        >
           {looking ? 'Finding…' : 'Find complaints'}
         </Button>
       </form>
@@ -315,6 +326,7 @@ function EraseCard() {
               Cancel
             </Button>
             <Button
+              loading={erase.isPending}
               variant="destructive"
               size="sm"
               disabled={pending.length === 0 || reason.trim().length < 5 || erase.isPending}
@@ -355,6 +367,183 @@ function EraseCard() {
           </FieldShell>
         </div>
       </Dialog>
+    </Card>
+  )
+}
+
+const CONTRACT_LABEL: Record<ContractStatus, string> = {
+  SIGNED: 'Contract signed',
+  PENDING: 'Contract pending',
+  NOT_NEEDED: 'No contract needed',
+}
+
+/**
+ * Who processes citizens' data for the office (P03): the AI providers in use come from the server settings; the
+ * office adds the others (WhatsApp, speech, hosting) and keeps the contract status of each. Citizens see names,
+ * purposes and places with the privacy notice.
+ */
+function ProcessorsCard() {
+  const list = useProcessors()
+  const { saveProcessors } = usePrivacyMutations()
+  const [rows, setRows] = useState<Processor[] | null>(null)
+  const items = rows ?? list.data ?? []
+  const set = (i: number, changes: Partial<Processor>) =>
+    setRows(items.map((p, j) => (j === i ? { ...p, ...changes } : p)))
+  const pending = items.filter((p) => p.contract === 'PENDING').length
+
+  const save = async () => {
+    if (items.some((p) => p.name.trim().length < 2 || !p.purpose.trim() || !p.location.trim())) {
+      toast.error('Give every processor a name, a purpose and a place')
+      return
+    }
+    try {
+      await saveProcessors.mutateAsync(
+        items.map(({ automatic: _a, ...p }) => ({
+          ...p,
+          name: p.name.trim(),
+          signedOn: p.contract === 'SIGNED' ? p.signedOn || null : null,
+        })),
+      )
+      setRows(null)
+      toast.success('Processors saved')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save')
+    }
+  }
+
+  return (
+    <Card title="Who processes citizens' data">
+      <p className="text-sm text-muted-foreground">
+        The MLA office decides how citizens&apos; data is used; these companies process it for the
+        office. Each needs a written contract (DPDP Act s.8). Citizens are shown the names, purposes
+        and places with the privacy notice. AI providers are listed from the server settings.
+        {pending > 0 && (
+          <span className="font-medium text-critical"> {pending} contract(s) still pending.</span>
+        )}
+      </p>
+      {list.isPending ? (
+        <Loader variant="inline" />
+      ) : list.isError ? (
+        <p role="alert" className="text-sm text-critical">
+          {list.error.message}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {items.map((p, i) => (
+            <li key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
+              <Field label="Name">
+                <input
+                  className={inputClass}
+                  value={p.name}
+                  disabled={p.automatic}
+                  maxLength={100}
+                  onChange={(e) => set(i, { name: e.target.value })}
+                />
+              </Field>
+              <Field label="Contract">
+                <select
+                  className={inputClass}
+                  value={p.contract}
+                  onChange={(e) => set(i, { contract: e.target.value as ContractStatus })}
+                >
+                  {(Object.keys(CONTRACT_LABEL) as ContractStatus[]).map((c) => (
+                    <option key={c} value={c}>
+                      {CONTRACT_LABEL[c]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="What they do">
+                <input
+                  className={inputClass}
+                  value={p.purpose}
+                  disabled={p.automatic}
+                  maxLength={200}
+                  onChange={(e) => set(i, { purpose: e.target.value })}
+                />
+              </Field>
+              <Field label="Where (country, cloud region or this computer)">
+                <input
+                  className={inputClass}
+                  value={p.location}
+                  disabled={p.automatic}
+                  maxLength={150}
+                  onChange={(e) => set(i, { location: e.target.value })}
+                />
+              </Field>
+              <Field label="Data they receive">
+                <input
+                  className={inputClass}
+                  value={p.dataShared}
+                  disabled={p.automatic}
+                  maxLength={200}
+                  onChange={(e) => set(i, { dataShared: e.target.value })}
+                />
+              </Field>
+              {p.contract === 'SIGNED' ? (
+                <Field label="Signed on">
+                  <input
+                    type="date"
+                    className={inputClass}
+                    value={p.signedOn ?? ''}
+                    onChange={(e) => set(i, { signedOn: e.target.value || null })}
+                  />
+                </Field>
+              ) : (
+                <Field label="Notes">
+                  <input
+                    className={inputClass}
+                    value={p.notes ?? ''}
+                    maxLength={300}
+                    onChange={(e) => set(i, { notes: e.target.value || null })}
+                  />
+                </Field>
+              )}
+              {!p.automatic && (
+                <div className="sm:col-span-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRows(items.filter((_, j) => j !== i))}
+                  >
+                    <Trash2 className="size-4" aria-hidden /> Remove
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            setRows([
+              ...items,
+              {
+                name: '',
+                purpose: '',
+                location: '',
+                dataShared: '',
+                contract: 'PENDING',
+                signedOn: null,
+                notes: null,
+              },
+            ])
+          }
+        >
+          <Plus className="size-4" aria-hidden /> Add a processor
+        </Button>
+        <Button
+          size="sm"
+          loading={saveProcessors.isPending}
+          disabled={!rows}
+          onClick={() => void save()}
+        >
+          <Save className="size-4" aria-hidden /> Save
+        </Button>
+      </div>
     </Card>
   )
 }

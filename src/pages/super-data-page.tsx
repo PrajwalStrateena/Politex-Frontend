@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { auditService } from '@/api/privacyApi'
 import { superDataService, useSuperData, type SuperParams, type SuperRow } from '@/api/superDataApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { formatDate, number } from '@/lib/format'
@@ -103,16 +104,18 @@ export function SuperDataPage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Super Data</h1>
             <p className="text-sm text-muted-foreground">
-              {list.data ? `${number.format(total)} people helped` : 'Loading…'}
+              {list.data ? `${number.format(total)} people helped` : <Loader variant="inline" />}
             </p>
           </div>
         </div>
         <Button
+          loading={exporting}
           variant="outline"
           disabled={exporting || total === 0}
           onClick={() => void onExport()}
         >
-          <Download className="size-4" aria-hidden /> {exporting ? 'Exporting…' : 'Export CSV'}
+          {!exporting && <Download className="size-4" aria-hidden />}{' '}
+          {exporting ? 'Exporting…' : 'Export CSV'}
         </Button>
       </div>
 
@@ -235,7 +238,7 @@ export function SuperDataPage() {
             ) : (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                  {list.isPending ? 'Loading…' : 'Nobody matches.'}
+                  {list.isPending ? <Loader variant="inline" /> : 'Nobody matches.'}
                 </td>
               </tr>
             )}

@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ComponentProps } from 'react'
+import { Spinner } from '@/components/ui/loader'
 import { cn } from '@/lib/utils'
 
 // shadcn/ui button: same variant names as before, plus `secondary` and `link`
@@ -8,10 +9,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
+        default:
+          'bg-primary text-primary-foreground shadow-[0_1px_2px_oklch(0.2_0.05_268/0.25),inset_0_1px_0_oklch(1_0_0/0.14)] hover:bg-primary/90 active:translate-y-px',
         secondary: 'bg-muted text-foreground shadow-xs hover:bg-muted/70',
         outline:
-          'border bg-card shadow-xs hover:bg-muted hover:text-foreground focus-visible:border-primary/40',
+          'border bg-card shadow-xs hover:border-primary/30 hover:bg-primary/5 hover:text-foreground focus-visible:border-primary/40',
         ghost: 'hover:bg-muted hover:text-foreground',
         destructive:
           'bg-destructive text-on-accent shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/25',
@@ -28,14 +30,31 @@ const buttonVariants = cva(
   },
 )
 
-type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants>
+type ButtonProps = ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & {
+    /** An API call started by this button is in progress: spinner, and no second click */
+    loading?: boolean
+  }
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
+export function Button({
+  className,
+  variant,
+  size,
+  loading = false,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
   return (
     <button
       data-slot="button"
       className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
-    />
+    >
+      {loading && <Spinner />}
+      {children}
+    </button>
   )
 }

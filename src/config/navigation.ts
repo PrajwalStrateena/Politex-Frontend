@@ -21,6 +21,7 @@ import {
   Users,
   UsersRound,
   Vote,
+  Wallet,
   Contact,
   Workflow,
   type LucideIcon,
@@ -66,6 +67,12 @@ export const mainNavigation: NavSection[] = [
             },
           ]
         : []),
+    ],
+  },
+  {
+    title: 'Citizen service',
+    titleKey: 'nav.citizen',
+    items: [
       {
         label: 'Grievances',
         labelKey: 'nav.grievances',
@@ -104,6 +111,14 @@ export const mainNavigation: NavSection[] = [
           'Invitations and functions on a calendar, with reminders before each one starts.',
       },
       {
+        label: 'Expenses',
+        labelKey: 'nav.expenses',
+        path: '/expenses',
+        icon: Wallet,
+        description:
+          'What rallies, events, the office and the election cost, checked against the ECI rules.',
+      },
+      {
         label: 'Super Data',
         labelKey: 'nav.superData',
         path: '/super-data',
@@ -111,6 +126,13 @@ export const mainNavigation: NavSection[] = [
         description:
           'Everyone the office has helped or who invited the MLA: complaints, work done, events.',
       },
+    ],
+  },
+  {
+    // Campaign data: kept apart from complaints and citizen work (the purpose wall)
+    title: 'Campaign',
+    titleKey: 'nav.campaign',
+    items: [
       {
         label: 'Election history',
         labelKey: 'nav.electionHistory',

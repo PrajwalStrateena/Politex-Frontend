@@ -31,7 +31,18 @@ export interface StreamResult {
   redacted: string[]
 }
 
+/** A YouTube video linked in the conversation, as the assistant read it */
+export interface LinkedVideo {
+  title: string
+  url: string
+  /** False: it could not be watched (private, removed…); `error` says why */
+  read: boolean
+  error?: string | null
+}
+
 type StreamEvent =
+  | { type: 'status'; text: string }
+  | { type: 'videos'; videos: LinkedVideo[] }
   | { type: 'delta'; text: string }
   | { type: 'done'; provider: string; model: string; redacted?: string[] }
   | { type: 'error'; message: string }
@@ -53,7 +64,18 @@ export const useChatConfig = () =>
  */
 export async function streamChat(
   request: ChatRequest,
-  { onDelta, signal }: { onDelta: (text: string) => void; signal?: AbortSignal },
+  {
+    onDelta,
+    onStatus,
+    onVideos,
+    signal,
+  }: {
+    onDelta: (text: string) => void
+    /** e.g. while a linked YouTube video is being watched */
+    onStatus?: (text: string) => void
+    onVideos?: (videos: LinkedVideo[]) => void
+    signal?: AbortSignal
+  },
 ): Promise<StreamResult> {
   let response: Response
   try {
@@ -97,6 +119,8 @@ export async function streamChat(
       if (!data) continue
       const event = JSON.parse(data) as StreamEvent
       if (event.type === 'delta') onDelta(event.text)
+      else if (event.type === 'status') onStatus?.(event.text)
+      else if (event.type === 'videos') onVideos?.(event.videos)
       else if (event.type === 'done')
         result = { provider: event.provider, model: event.model, redacted: event.redacted ?? [] }
       else throw new ApiError(event.message, 503, 'LLM_UNAVAILABLE')

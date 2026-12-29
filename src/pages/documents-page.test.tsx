@@ -203,7 +203,7 @@ describe('DocumentView', () => {
     expect(screen.getByText('Candidate totals match the declared result')).toBeInTheDocument()
     expect(screen.getAllByText(/✓ matches/)).toHaveLength(2)
     expect(screen.getByText(/the sheet says 599 valid/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Save( to the Voter roll)?$/ })).toBeDisabled()
     expect(screen.getByText(/1 records still need checking/)).toBeInTheDocument()
   })
 
@@ -249,7 +249,7 @@ describe('DocumentView', () => {
         [recordsKey('all'), { docType: 'VOTER_ROLL', total: 0, page: 0, pageSize: 50, rows: [] }],
       ],
     })
-    const saveButton = screen.getByRole('button', { name: /^Save$/ })
+    const saveButton = screen.getByRole('button', { name: /^Save( to the Voter roll)?$/ })
     expect(saveButton).toBeDisabled()
     expect(screen.getByText(/Read as 99: check it against the PDF/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: /looked into the failed checks/ }))
@@ -258,5 +258,97 @@ describe('DocumentView', () => {
     await userEvent.type(screen.getByLabelText(/Part number/), '99')
     await userEvent.click(saveButton)
     expect(save).toHaveBeenCalledWith(5, { acceptFailedChecks: true, partNo: 99 })
+  })
+})
+
+describe('DocumentView: a voter roll part', () => {
+  const roll = doc({
+    fileName: 'roll-part-1.pdf',
+    docType: 'VOTER_ROLL',
+    electionId: null,
+    toCheck: 10,
+    statusCounts: { OK: 657, CHECK: 10 },
+    summary: {
+      records: 667,
+      toCheck: 10,
+      pagesFailed: 0,
+      pagesPending: 0,
+      statusCounts: { OK: 657, CHECK: 10 },
+      checks: [
+        {
+          name: 'Voters match the total printed on the roll',
+          ok: true,
+          detail: 'printed 667, read 667',
+        },
+      ],
+      partNo: 1,
+      joined: 69,
+      sections: [
+        { name: '1-गावठाण ग्रामपंचायत जवळ देवकौठे', voters: 644 },
+        { name: '2-देवकौठे गावठाण ग्रामपंचायत जवळ', voters: 23 },
+      ],
+    },
+  })
+  const records: DocRecords = { docType: 'VOTER_ROLL', total: 0, page: 0, pageSize: 50, rows: [] }
+  const data = [
+    [documentKeys.config, config],
+    [documentKeys.detail(5), roll],
+    [recordsKey('check'), records],
+  ] as [readonly unknown[], unknown][]
+
+  it('says how many split boxes were joined and how the voters fall into sections', () => {
+    renderPage(<DocumentView id={5} />, { data })
+    expect(screen.getByText(/69 voters whose box was cut in two/)).toBeInTheDocument()
+    expect(screen.getByText('1-गावठाण ग्रामपंचायत जवळ देवकौठे')).toBeInTheDocument()
+    expect(screen.getByText('644 voters')).toBeInTheDocument()
+  })
+
+  it('accepts every record still to check in one go, after confirming', async () => {
+    const acceptAll = vi
+      .spyOn(documentsService, 'acceptAll')
+      .mockResolvedValue({ ...roll, toCheck: 0, accepted: 10, left: 0 })
+    renderPage(<DocumentView id={5} />, { data })
+    await userEvent.click(screen.getByRole('button', { name: /Accept all as read/ }))
+    const dialog = screen.getByRole('dialog', { name: /Accept all 10 records as read/ })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Accept all' }))
+    expect(acceptAll).toHaveBeenCalledWith(5, expect.anything())
+  })
+
+  it('fills in the part number read from the PDF on request', async () => {
+    renderPage(<DocumentView id={5} />, { data })
+    await userEvent.click(screen.getByRole('button', { name: 'Use 1' }))
+    expect(screen.getByLabelText(/Part number, as printed/)).toHaveValue('1')
+  })
+
+  it('fills in the part number when every page agrees, and saves to the Voter roll', async () => {
+    const ready = {
+      ...roll,
+      toCheck: 0,
+      statusCounts: { OK: 667 },
+      summary: {
+        ...roll.summary!,
+        toCheck: 0,
+        checks: [
+          {
+            name: 'Part number read the same on every page',
+            ok: true,
+            detail: 'read as 1 (26 pages)',
+          },
+        ],
+      },
+    }
+    const save = vi
+      .spyOn(documentsService, 'save')
+      .mockResolvedValue({ ...ready, status: 'SAVED', savedRows: 667 })
+    renderPage(<DocumentView id={5} />, {
+      data: [
+        [documentKeys.config, config],
+        [documentKeys.detail(5), ready],
+        [recordsKey('all'), records],
+      ],
+    })
+    expect(screen.getByLabelText(/Part number, as printed/)).toHaveValue('1')
+    await userEvent.click(screen.getByRole('button', { name: /Save to the Voter roll/ }))
+    expect(save).toHaveBeenCalledWith(5, expect.objectContaining({ partNo: 1 }))
   })
 })

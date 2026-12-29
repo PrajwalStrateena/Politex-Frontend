@@ -55,6 +55,14 @@ function toApiError(error: unknown): ApiError {
   if (axios.isAxiosError<ErrorBody>(error)) {
     if (error.response) {
       const body = error.response.data
+      // 502/504 from the dev proxy or a reverse proxy, with no body from the API: the API is not running
+      if (!body?.message && [502, 503, 504].includes(error.response.status)) {
+        return new ApiError(
+          'The Politex server is not running or not reachable. Start the backend, then try again.',
+          error.response.status,
+          'SERVER_DOWN',
+        )
+      }
       return new ApiError(
         body?.message ?? error.message,
         error.response.status,

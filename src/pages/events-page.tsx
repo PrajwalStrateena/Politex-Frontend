@@ -31,6 +31,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog'
 import { FormError } from '@/components/ui/form'
+import { Loader } from '@/components/ui/loader'
 import { AiDraftDialog } from '@/features/ai/components/ai-draft-dialog'
 import { useNow } from '@/hooks/use-now'
 import { PlaceSelect } from '@/features/grievances/components/place-select'
@@ -403,7 +404,7 @@ export function EventsPage() {
             </p>
           ) : dayEvents.length === 0 ? (
             <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-              {events.isPending ? 'Loading…' : 'No events on this day.'}
+              {events.isPending ? <Loader variant="inline" /> : 'No events on this day.'}
             </p>
           ) : (
             dayEvents.map((e) => (
@@ -705,7 +706,13 @@ function EventDialog({
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form={formId} size="sm" disabled={save.isPending}>
+          <Button
+            loading={save.isPending}
+            type="submit"
+            form={formId}
+            size="sm"
+            disabled={save.isPending}
+          >
             {save.isPending ? 'Saving…' : 'Save'}
           </Button>
         </>

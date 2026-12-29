@@ -4,12 +4,15 @@
  * Missing keys fall back to English. Digits stay 0-9 (Indian grouping 2,89,934).
  */
 import type { Messages } from './en'
+import { modulesHi } from './modules'
 
 export const hi: Messages = {
   'language.label': 'भाषा',
 
   'nav.overview': 'सारांश',
   'nav.administration': 'प्रशासन',
+  'nav.citizen': 'नागरिक सेवा',
+  'nav.campaign': 'चुनाव अभियान',
   'nav.dashboard': 'डैशबोर्ड',
   'nav.grievances': 'शिकायतें',
   'nav.alerts': 'अलर्ट',
@@ -23,6 +26,7 @@ export const hi: Messages = {
   'nav.families': 'परिवार',
   'nav.workDone': 'किए गए काम',
   'nav.events': 'कार्यक्रम',
+  'nav.expenses': 'खर्च',
   'nav.superData': 'सुपर डेटा',
   'nav.assistant': 'एआई सहायक',
   'nav.masters': 'मास्टर्स',
@@ -175,4 +179,5 @@ export const hi: Messages = {
   'elections.facts': 'निर्वाचन क्षेत्र के तथ्य',
   'elections.source': 'स्रोत',
   'elections.lastUpdated': 'अंतिम अपडेट {date}',
+  ...modulesHi,
 }

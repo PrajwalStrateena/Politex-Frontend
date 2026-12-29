@@ -8,6 +8,8 @@ const sizes = {
   md: 'max-w-lg',
   lg: 'max-w-2xl',
   xl: 'max-w-4xl',
+  /** Reading-sized: reports and briefings */
+  '2xl': 'max-w-6xl',
 }
 
 interface DialogProps {

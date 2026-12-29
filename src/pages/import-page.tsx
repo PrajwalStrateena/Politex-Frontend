@@ -31,6 +31,7 @@ import {
   type UploadedImport,
 } from '@/api/importsApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { StatusLabel, type StatusTone } from '@/components/ui/status-label'
 import { PlaceSelect } from '@/features/grievances/components/place-select'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
@@ -255,7 +256,7 @@ function HistoryList({ onOpen }: { onOpen: (id: number) => void }) {
   return (
     <Card title="Earlier imports">
       {list.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <Loader />
       ) : list.isError ? (
         <p className="text-sm text-critical">{list.error.message}</p>
       ) : rows.length === 0 ? (
@@ -313,8 +314,7 @@ function HistoryList({ onOpen }: { onOpen: (id: number) => void }) {
 
 function Wizard({ id, onReset }: { id: number; onReset: () => void }) {
   const batch = useImport(id)
-  if (batch.isPending)
-    return <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+  if (batch.isPending) return <Loader />
   if (batch.isError)
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-sm">
@@ -770,7 +770,8 @@ function ReviewStep({
           </Button>
           <Button
             size="sm"
-            disabled={dirty || busy || commit.isPending || toImport === 0}
+            loading={commit.isPending}
+            disabled={dirty || busy || toImport === 0}
             onClick={() => void doImport()}
           >
             {commit.isPending

@@ -20,6 +20,7 @@ import {
   type DocDetail,
 } from '@/api/documentsApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { Panel } from '@/components/ui/panel'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
 import { number } from '@/lib/format'
@@ -124,6 +125,30 @@ function Checks({ doc }: { doc: DocDetail }) {
           </li>
         ))}
       </ul>
+      {doc.docType === 'VOTER_ROLL' && (doc.summary?.joined || doc.summary?.sections?.length) ? (
+        <div className="flex flex-col gap-2 border-t px-4 py-3 text-sm">
+          {doc.summary?.joined ? (
+            <p className="text-xs text-muted-foreground">
+              {number.format(doc.summary.joined)} voters whose box was cut in two when the page was
+              read in strips were joined back into one record each (serial and EPIC from the top
+              half, the rest from the bottom half).
+            </p>
+          ) : null}
+          {doc.summary?.sections?.length ? (
+            <div>
+              <p className="text-xs font-medium">Sections of this part, as they will be saved</p>
+              <ul className="mt-1 flex flex-col gap-0.5 text-xs">
+                {doc.summary.sections.map((sec) => (
+                  <li key={sec.name} className="flex justify-between gap-4">
+                    <span lang="mr">{sec.name}</span>
+                    <span className="tabular-nums">{number.format(sec.voters)} voters</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </Panel>
   )
 }
@@ -244,12 +269,13 @@ export function DocumentView({ id }: { id: number }) {
   const navigate = useNavigate()
   const m = useDocumentMutations()
   const partId = useId()
-  const [partNo, setPartNo] = useState('')
+  // null: not typed, so the part number read from the PDF is used when every page agrees
+  const [partNo, setPartNo] = useState<string | null>(null)
   const [acceptFailed, setAcceptFailed] = useState(false)
   const acceptId = useId()
   const [mappingEdits, setMappingEdits] = useState<Record<number, number | null> | null>(null)
 
-  if (doc.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>
+  if (doc.isPending) return <Loader />
   if (doc.isError)
     return <p className="text-sm">Could not load the document. {doc.error.message}</p>
   const d = doc.data
@@ -260,13 +286,26 @@ export function DocumentView({ id }: { id: number }) {
   const failedChecks = (summary?.checks ?? []).filter((c) => !c.ok).length
   const unread = d.pageCount - d.pagesDone
   const onError = (error: Error) => toast.error(error.message)
+  const partAgreed = (summary?.checks ?? []).some(
+    (c) => c.name.startsWith('Part number read the same') && c.ok,
+  )
+  const part = partNo ?? (partAgreed && summary?.partNo ? String(summary.partNo) : '')
+  // Why Save cannot be pressed yet, in words
+  const blocked =
+    d.toCheck > 0
+      ? `${number.format(d.toCheck)} records still need checking: correct them, accept them as they are, or leave them out.`
+      : failedChecks > 0 && !acceptFailed
+        ? 'A check on the whole document failed: look into it, then tick the box to save anyway.'
+        : d.docType === 'VOTER_ROLL' && !part
+          ? 'Enter the part number printed on the PDF.'
+          : null
 
   const onSave = () => {
     const input =
       d.docType === 'VOTER_ROLL'
         ? {
             acceptFailedChecks: acceptFailed,
-            partNo: partNo ? Number(partNo) : null,
+            partNo: part ? Number(part) : null,
           }
         : {
             acceptFailedChecks: acceptFailed,
@@ -359,6 +398,23 @@ export function DocumentView({ id }: { id: number }) {
 
       {d.pagesDone > 0 && <RecordReview doc={d} />}
 
+      {saved && d.docType === 'VOTER_ROLL' && (
+        <Panel title="Saved to the Voter roll" code="DONE">
+          <div className="flex flex-wrap items-center gap-3 p-4 text-sm">
+            <p>
+              {number.format(d.savedRows ?? 0)} voters of part {summary?.partNo ?? ''} are in the
+              Voter roll, by section.
+            </p>
+            <Link
+              to={`/voter-roll${summary?.partNo ? `?part=${summary.partNo}` : ''}`}
+              className="font-medium underline"
+            >
+              Open the Voter roll
+            </Link>
+          </div>
+        </Panel>
+      )}
+
       {!saved && d.docType !== 'TABLE' && d.pagesDone > 0 && !d.reading && (
         <Panel title="Save into Politex" code="SAVE">
           <div className="flex flex-wrap items-end gap-3 p-4 text-sm">
@@ -370,11 +426,22 @@ export function DocumentView({ id }: { id: number }) {
                   inputMode="numeric"
                   className={`${inputClass} w-32`}
                   placeholder="e.g. 99"
-                  value={partNo}
+                  value={part}
                   onChange={(e) => setPartNo(e.target.value.replace(/\D/g, ''))}
                 />
                 {summary?.partNo && (
-                  <span>Read as {summary.partNo}: check it against the PDF.</span>
+                  <span>
+                    Read as {summary.partNo}: check it against the PDF.{' '}
+                    {part !== String(summary.partNo) && (
+                      <button
+                        type="button"
+                        className="font-medium text-foreground underline"
+                        onClick={() => setPartNo(String(summary.partNo))}
+                      >
+                        Use {summary.partNo}
+                      </button>
+                    )}
+                  </span>
                 )}
               </label>
             )}
@@ -395,20 +462,15 @@ export function DocumentView({ id }: { id: number }) {
                 </span>
               </label>
             )}
-            <Button
-              disabled={
-                d.toCheck > 0 ||
-                (failedChecks > 0 && !acceptFailed) ||
-                (d.docType === 'VOTER_ROLL' && !partNo) ||
-                m.save.isPending
-              }
-              onClick={onSave}
-            >
-              <Save className="size-4" aria-hidden /> Save
+            <Button disabled={Boolean(blocked)} loading={m.save.isPending} onClick={onSave}>
+              {!m.save.isPending && <Save className="size-4" aria-hidden />}
+              {d.docType === 'VOTER_ROLL' ? 'Save to the Voter roll' : 'Save'}
             </Button>
-            <p className="max-w-xl text-xs text-muted-foreground">
-              {d.toCheck > 0
-                ? `${number.format(d.toCheck)} records still need checking: correct them, accept them as they are, or leave them out.`
+            <p
+              className={`max-w-xl text-xs ${blocked ? 'font-medium text-critical' : 'text-muted-foreground'}`}
+            >
+              {blocked
+                ? blocked
                 : d.docType === 'VOTER_ROLL'
                   ? 'Replaces this part of the roll in the campaign data. Kept apart from complaints, Work done and Super Data.'
                   : 'Replaces the booth-wise results of this election.'}

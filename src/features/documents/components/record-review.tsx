@@ -1,5 +1,6 @@
 import {
   Check,
+  CheckCheck,
   ChevronLeft,
   ChevronRight,
   EyeOff,
@@ -22,6 +23,8 @@ import {
   type VoterData,
 } from '@/api/documentsApi'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/dialog'
+import { Loader } from '@/components/ui/loader'
 import { Panel } from '@/components/ui/panel'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
 import { number } from '@/lib/format'
@@ -279,6 +282,21 @@ export function RecordReview({ doc }: { doc: DocDetail }) {
   const shownPage = pageNo ?? rows[0]?.pageNo ?? 1
   const columns = headings(doc)
 
+  const [confirmAll, setConfirmAll] = useState(false)
+  const acceptAll = () =>
+    m.acceptAll.mutate(doc.id, {
+      onSuccess: (r) => {
+        setConfirmAll(false)
+        toast.success(
+          `${number.format(r.accepted)} records accepted as read` +
+            (r.left
+              ? `; ${number.format(r.left)} still need a serial number or a name (correct them or leave them out)`
+              : '. Now press "Save to the Voter roll" below.'),
+        )
+      },
+      onError: (error) => toast.error(error.message),
+    })
+
   const decide = (r: DocRecord, status: RecordStatus, data?: Draft) =>
     m.editRecord.mutate(
       { id: doc.id, recordId: r.id, body: { status, data } },
@@ -294,7 +312,12 @@ export function RecordReview({ doc }: { doc: DocDetail }) {
         title={`Records (${number.format(total)})`}
         code="REC"
         action={
-          <div className="flex gap-1 text-xs">
+          <div className="flex flex-wrap gap-1 text-xs">
+            {doc.toCheck > 0 && !locked && (
+              <Button size="sm" onClick={() => setConfirmAll(true)}>
+                <CheckCheck className="size-3.5" aria-hidden /> Accept all as read
+              </Button>
+            )}
             {(['check', 'all'] as const).map((s) => (
               <Button
                 key={s}
@@ -422,11 +445,13 @@ export function RecordReview({ doc }: { doc: DocDetail }) {
                     colSpan={columns.length + 3}
                     className="px-4 py-8 text-center text-muted-foreground"
                   >
-                    {list.isPending
-                      ? 'Loading…'
-                      : show === 'check'
-                        ? 'Nothing left to check.'
-                        : 'No records read yet.'}
+                    {list.isPending ? (
+                      <Loader variant="inline" />
+                    ) : show === 'check' ? (
+                      'Nothing left to check.'
+                    ) : (
+                      'No records read yet.'
+                    )}
                   </td>
                 </tr>
               )}
@@ -511,6 +536,21 @@ export function RecordReview({ doc }: { doc: DocDetail }) {
           )}
         </Panel>
       </div>
+      <ConfirmDialog
+        open={confirmAll}
+        title={`Accept all ${number.format(doc.toCheck)} records as read?`}
+        message={
+          <>
+            Every record still to check is kept exactly as it was read, with its problems noted.
+            Records without a serial number or a name stay in the list, because they cannot be saved
+            that way: correct them or leave them out. This is recorded in the audit log.
+          </>
+        }
+        confirmLabel="Accept all"
+        busy={m.acceptAll.isPending}
+        onConfirm={acceptAll}
+        onClose={() => setConfirmAll(false)}
+      />
     </div>
   )
 }

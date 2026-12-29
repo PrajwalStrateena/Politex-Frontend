@@ -505,6 +505,7 @@ export function MasterTable({
         ))}
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <Button
+            loading={exporting}
             variant="outline"
             size="sm"
             className="h-8 px-3 text-xs"

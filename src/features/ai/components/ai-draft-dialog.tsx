@@ -1,7 +1,7 @@
 import { Check, Copy, Laptop, Cloud, MessageCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { useId, useState } from 'react'
-import { AI_LANGUAGES, type AiLanguage, type AiText } from '@/api/aiApi'
+import { useEffect, useId, useRef, useState } from 'react'
+import { AI_LANGUAGES, aiService, type AiLanguage, type AiOutcome, type AiText } from '@/api/aiApi'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { FormError } from '@/components/ui/form'
@@ -36,7 +36,8 @@ interface AiDraftDialogProps {
 
 /**
  * Standard dialog for AI-written text: choose the language, wait, edit, copy or share on WhatsApp.
- * Nothing is sent to anyone until a person copies or shares it.
+ * Nothing is sent to anyone until a person copies or shares it. What the person did with each answer goes to
+ * the suggestions queue: copied or shared as written (accepted), after changes (edited), or never (rejected).
  */
 export function AiDraftDialog({
   title,
@@ -67,8 +68,33 @@ export function AiDraftDialog({
   const setText = (value: string) => setEdit({ at: draft.dataUpdatedAt, text: value })
   const [copied, setCopied] = useState(false)
 
+  // Every answer shown in this dialog, and whether the person used it
+  const answers = useRef(new Map<number, boolean>())
+  useEffect(() => {
+    if (result?.suggestionId && !answers.current.has(result.suggestionId)) {
+      answers.current.set(result.suggestionId, false)
+    }
+  }, [result?.suggestionId])
+  const report = (suggestionId: number, outcome: AiOutcome, used?: string) => {
+    answers.current.set(suggestionId, true)
+    // Recording the outcome must never get in the way of the message itself
+    aiService.decide(suggestionId, outcome, used).catch(() => undefined)
+  }
+  const used = () => {
+    if (result?.suggestionId && !answers.current.get(result.suggestionId)) {
+      report(result.suggestionId, text === result.text ? 'ACCEPTED' : 'EDITED', text)
+    }
+  }
+  const close = () => {
+    for (const [suggestionId, done] of answers.current) {
+      if (!done) report(suggestionId, 'REJECTED')
+    }
+    onClose()
+  }
+
   const copy = async () => {
     await navigator.clipboard.writeText(text)
+    used()
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -76,13 +102,13 @@ export function AiDraftDialog({
   return (
     <Dialog
       open
-      size="lg"
-      onClose={onClose}
+      size={markdown ? '2xl' : 'lg'}
+      onClose={close}
       title={title}
       description={description}
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="sm" onClick={close}>
             Close
           </Button>
           {share && (
@@ -90,9 +116,10 @@ export function AiDraftDialog({
               variant="outline"
               size="sm"
               disabled={busy || !text}
-              onClick={() =>
+              onClick={() => {
+                used()
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
-              }
+              }}
             >
               <MessageCircle className="size-4" aria-hidden /> Share on WhatsApp
             </Button>
@@ -135,14 +162,19 @@ export function AiDraftDialog({
         </div>
 
         {busy ? (
-          <output className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground">
+          <output
+            className={cn(
+              'flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground',
+              markdown ? 'min-h-[50dvh]' : 'min-h-40',
+            )}
+          >
             <Sparkles className="size-5 animate-pulse text-accent" aria-hidden />
             Writing… on this computer this can take up to a minute.
           </output>
         ) : markdown ? (
           text && (
-            <div className="max-h-[50dvh] overflow-y-auto rounded-lg border bg-muted/30 p-4 text-sm">
-              <MarkdownText text={text} />
+            <div className="max-h-[68dvh] overflow-y-auto rounded-lg border bg-card px-6 py-5 text-[15px] leading-7 sm:px-8">
+              <MarkdownText text={text} className="mx-auto max-w-4xl" />
             </div>
           )
         ) : (

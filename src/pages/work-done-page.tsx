@@ -1,4 +1,14 @@
-import { ChevronLeft, ChevronRight, Download, HandHeart, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  HandHeart,
+  Landmark,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useId, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -15,11 +25,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog'
 import { FormError } from '@/components/ui/form'
+import { Loader } from '@/components/ui/loader'
 import { PlaceSelect } from '@/features/grievances/components/place-select'
+import { SchemeBadge, SchemeDialog, SchemeStrip } from '@/features/work-done/scheme-work'
 import { FieldShell, inputClass } from '@/features/masters/components/master-form-dialog'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { formatDate, number } from '@/lib/format'
-import { useLanguage } from '@/lib/i18n'
+import { useLanguage, useT } from '@/lib/i18n'
 
 const PAGE_SIZE = 50
 /** Rows per request when exporting (the API's maximum) */
@@ -36,11 +48,12 @@ async function exportCsv(filters: Omit<WorkParams, 'page' | 'pageSize'>) {
     if (items.length >= chunk.total || chunk.items.length === 0) break
   }
   const rows: unknown[][] = [
-    ['Name', 'Mobile', 'Help given', 'Details', 'Date', 'Village', 'Ward'],
+    ['Name', 'Mobile', 'Help given', 'Scheme', 'Details', 'Date', 'Village', 'Ward'],
     ...items.map((w) => [
       w.name,
       w.mobile,
       w.typeName,
+      w.groupTitle,
       w.description,
       formatDate(`${w.date}T00:00:00+05:30`),
       w.place,
@@ -61,6 +74,7 @@ async function exportCsv(filters: Omit<WorkParams, 'page' | 'pageSize'>) {
  * person, with their mobile and village.
  */
 export function WorkDonePage() {
+  const t = useT()
   const { language } = useLanguage()
   const { can } = usePermissions()
   const ids = { search: useId(), type: useId(), from: useId(), to: useId() }
@@ -81,11 +95,13 @@ export function WorkDonePage() {
     type: get('type') || undefined,
     from: get('from') || undefined,
     to: get('to') || undefined,
+    group: get('group') ? Number(get('group')) : undefined,
   }
   const list = useWorkDone({ ...filters, page, pageSize: PAGE_SIZE })
   const types = useWorkTypes()
   const { remove } = useWorkDoneMutations()
   const [editing, setEditing] = useState<WorkRecord | 'new' | null>(null)
+  const [addingScheme, setAddingScheme] = useState(false)
   const [exporting, setExporting] = useState(false)
   const total = list.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -125,25 +141,40 @@ export function WorkDonePage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Work done</h1>
             <p className="text-sm text-muted-foreground">
-              {list.data ? `${number.format(total)} people helped` : 'Loading…'}
+              {list.data ? `${number.format(total)} people helped` : <Loader variant="inline" />}
             </p>
           </div>
         </div>
         <div className="flex gap-2">
           <Button
+            loading={exporting}
             variant="outline"
             disabled={exporting || total === 0}
             onClick={() => void onExport()}
           >
-            <Download className="size-4" aria-hidden /> {exporting ? 'Exporting…' : 'Export CSV'}
+            {!exporting && <Download className="size-4" aria-hidden />}{' '}
+            {exporting ? 'Exporting…' : 'Export CSV'}
           </Button>
           {canEdit && (
-            <Button onClick={() => setEditing('new')}>
-              <Plus className="size-4" aria-hidden /> Add work
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setAddingScheme(true)}>
+                <Landmark className="size-4" aria-hidden /> {t('scheme.button')}
+              </Button>
+              <Button onClick={() => setEditing('new')}>
+                <Plus className="size-4" aria-hidden /> Add work
+              </Button>
+            </>
           )}
         </div>
       </div>
+
+      <SchemeStrip
+        active={filters.group ?? null}
+        canDelete={canDelete}
+        onPick={(scheme) =>
+          set({ group: scheme ? String(scheme.id) : null, groupTitle: scheme?.title ?? null })
+        }
+      />
 
       <form
         className="flex flex-wrap items-end gap-2"
@@ -204,6 +235,20 @@ export function WorkDonePage() {
         <Button type="submit" variant="outline">
           Search
         </Button>
+        {filters.group !== undefined && (
+          <span className="flex h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 pr-1 pl-3 text-sm">
+            <Landmark className="size-3.5 text-primary" aria-hidden />
+            <span className="max-w-64 truncate">{get('groupTitle') || t('scheme.section')}</span>
+            <button
+              type="button"
+              aria-label={t('scheme.showEveryone')}
+              onClick={() => set({ group: null, groupTitle: null })}
+              className="flex size-6 items-center justify-center rounded-full hover:bg-primary/15"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </span>
+        )}
       </form>
 
       <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
@@ -237,9 +282,13 @@ export function WorkDonePage() {
                     {w.mobile ?? '—'}
                   </td>
                   <td className="max-w-md px-4 py-2.5">
-                    <span className="text-xs text-muted-foreground">
-                      {(language === 'mr' && w.typeNameMr) || w.typeName}
-                    </span>
+                    {w.groupTitle ? (
+                      <SchemeBadge title={w.groupTitle} />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        {(language === 'mr' && w.typeNameMr) || w.typeName}
+                      </span>
+                    )}
                     <p className="line-clamp-2">{w.description}</p>
                   </td>
                   <td className="px-4 py-2.5 whitespace-nowrap">
@@ -280,7 +329,7 @@ export function WorkDonePage() {
             ) : (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                  {list.isPending ? 'Loading…' : 'No work recorded yet.'}
+                  {list.isPending ? <Loader variant="inline" /> : 'No work recorded yet.'}
                 </td>
               </tr>
             )}
@@ -312,6 +361,7 @@ export function WorkDonePage() {
         </div>
       )}
 
+      {addingScheme && <SchemeDialog onClose={() => setAddingScheme(false)} />}
       {editing && (
         <WorkDialog record={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />
       )}
@@ -379,6 +429,10 @@ function WorkDialog({ record, onClose }: { record: WorkRecord | null; onClose: (
     if (form.name.trim().length < 2) found.name = 'Enter the name'
     if (!form.geoId) found.geoId = 'Choose a village or ward'
     if (form.description.trim().length < 5) found.description = 'At least 5 characters'
+    // Required: Super Data is for calling the people helped. A saved number (shown masked) is kept if left blank
+    const digits = form.mobile.replace(/\D/g, '')
+    if (!(masked && !digits) && digits.slice(-10).length < 10)
+      found.mobile = 'Enter a 10-digit mobile number'
     setErrors(found)
     if (Object.keys(found).length) return
     const mobile = form.mobile.trim()
@@ -408,7 +462,13 @@ function WorkDialog({ record, onClose }: { record: WorkRecord | null; onClose: (
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form={formId} size="sm" disabled={save.isPending}>
+          <Button
+            loading={save.isPending}
+            type="submit"
+            form={formId}
+            size="sm"
+            disabled={save.isPending}
+          >
             {save.isPending ? 'Saving…' : 'Save'}
           </Button>
         </>
@@ -453,6 +513,8 @@ function WorkDialog({ record, onClose }: { record: WorkRecord | null; onClose: (
           <FieldShell
             id={`${id}-mobile`}
             label="Mobile"
+            required
+            error={errors.mobile}
             help={
               masked
                 ? `The saved number ending ${record!.mobile!.slice(-4)} is kept if left blank.`

@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 import { useReference } from '@/api/referenceApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 
 /** Loads the reference lists (geography levels, permissions, constituency) before the app draws any page. */
 export function ReferenceGate({ children }: { children: ReactNode }) {
   const reference = useReference()
   if (reference.isPending) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
-        Loading…
+      <div className="flex min-h-dvh items-center justify-center">
+        <Loader size="lg" />
       </div>
     )
   }

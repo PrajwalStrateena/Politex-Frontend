@@ -7,7 +7,7 @@ import type { Option } from './mastersApi'
 // Types — shaped like Politex-Backend app/api/routes/complaints.py
 // ---------------------------------------------------------------------------
 
-export type ConsentBasis = 'CONSENT' | 'VERBAL_CONSENT' | 'NO_PERSONAL_DATA'
+export type ConsentBasis = 'CONSENT' | 'VERBAL_CONSENT' | 'NO_PERSONAL_DATA' | 'OFFICE_DEFAULT'
 export type NoteType = 'NOTE' | 'FOLLOW_UP' | 'CALL'
 
 export interface ComplaintStatus {
@@ -26,6 +26,7 @@ export interface ComplaintsMeta {
   categories: (Option & { labelMr: string | null; departmentId: string; priorityId: string })[]
   consentOptions: { value: ConsentBasis; label: string }[]
   notice: { version: string | null; mr: string | null; en: string | null }
+  processors: DataProcessor[]
 }
 
 export interface ComplaintSummary {
@@ -103,6 +104,10 @@ export interface ComplaintDetail extends ComplaintSummary {
   consentBasis: ConsentBasis | null
   consentAt: string | null
   noticeVersion: string | null
+  /** Status updates by SMS / WhatsApp: null = not asked */
+  consentUpdates: boolean | null
+  /** News from the MLA office: null = not asked */
+  consentNewsletter: boolean | null
   resolvedAt: string | null
   closedAt: string | null
   resolutionRemarks: string | null
@@ -128,8 +133,13 @@ export interface ComplaintInput {
   description: string
   /** Local India time, YYYY-MM-DDTHH:mm */
   receivedAt?: string | null
-  /** Not asked on the form; older complaints may have it */
-  consentBasis?: ConsentBasis
+  /** Consent to handle the complaint: needed when a name, mobile or address is recorded */
+  consentBasis?: ConsentBasis | null
+  /** Separate, optional opt-ins */
+  consentUpdates?: boolean | null
+  consentNewsletter?: boolean | null
+  /** The AI triage suggestion used on the form, so its outcome is recorded */
+  aiSuggestionId?: number | null
   assignedUser?: string | null
   assignedCadre?: string | null
   deptReferenceNo?: string | null
@@ -137,7 +147,17 @@ export interface ComplaintInput {
   force?: boolean
 }
 
-export type ComplaintPatch = Partial<Omit<ComplaintInput, 'consentBasis' | 'force'>>
+export type ComplaintPatch = Partial<
+  Omit<ComplaintInput, 'consentBasis' | 'force' | 'aiSuggestionId'>
+>
+
+/** A company that processes citizens' data for the office (shown with the notice) */
+export interface DataProcessor {
+  name: string
+  purpose: string
+  location: string
+  dataShared: string
+}
 
 export interface ComplaintListParams {
   page: number

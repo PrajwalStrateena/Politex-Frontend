@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { Loader } from '@/components/ui/loader'
 import { Panel } from '@/components/ui/panel'
 import { cn } from '@/lib/utils'
 import type { MasterConfig } from '../types'
@@ -287,7 +288,7 @@ function TreeLevel({
   if (children.isPending) {
     return (
       <li role="none" className="py-1 text-[11px] text-muted-foreground" style={indent}>
-        Loading…
+        <Loader variant="inline" size="xs" />
       </li>
     )
   }
@@ -508,7 +509,12 @@ function MoveDialog({ node, onClose }: { node: MasterRecord; onClose: () => void
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button size="sm" disabled={!parentId || move.isPending} onClick={() => void submit()}>
+          <Button
+            loading={move.isPending}
+            size="sm"
+            disabled={!parentId || move.isPending}
+            onClick={() => void submit()}
+          >
             {move.isPending ? 'Moving…' : 'Move'}
           </Button>
         </>

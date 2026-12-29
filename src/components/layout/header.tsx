@@ -14,7 +14,7 @@ interface HeaderProps {
 /** Sticky top bar: menu toggle, breadcrumb title and an actions slot. */
 export function Header({ title, section, onMenuClick, actions }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-3 border-b bg-card/80 px-4 backdrop-blur">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-border/70 bg-card/75 px-4 shadow-[0_1px_0_oklch(1_0_0/0.6),0_6px_20px_-14px_oklch(0.25_0.06_266/0.25)] backdrop-blur-xl backdrop-saturate-150 sm:px-6">
       {onMenuClick && (
         <Button variant="ghost" size="icon" onClick={onMenuClick} aria-label="Toggle menu">
           <Menu className="size-4" />
@@ -29,7 +29,7 @@ export function Header({ title, section, onMenuClick, actions }: HeaderProps) {
             </span>
           </>
         )}
-        <span className="truncate font-medium">{title}</span>
+        <span className="truncate font-semibold">{title}</span>
       </p>
       {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
     </header>

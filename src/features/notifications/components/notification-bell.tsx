@@ -21,6 +21,7 @@ import {
   type NotificationKind,
 } from '@/api/notificationsApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { relativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -199,9 +200,11 @@ export function NotificationBell() {
               })
             ) : (
               <li className="px-4 py-6 text-center text-sm text-muted-foreground">
-                {list.isPending
-                  ? 'Loading…'
-                  : 'Nothing new. Invitations and event reminders appear here.'}
+                {list.isPending ? (
+                  <Loader variant="inline" />
+                ) : (
+                  'Nothing new. Invitations and event reminders appear here.'
+                )}
               </li>
             )}
           </ul>

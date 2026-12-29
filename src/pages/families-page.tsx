@@ -28,9 +28,11 @@ import {
   type FamilyVillage,
 } from '@/api/familiesApi'
 import { auditService } from '@/api/privacyApi'
+import { constituency } from '@/api/referenceApi'
 import { BarList } from '@/components/charts/bar-list'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { Loader } from '@/components/ui/loader'
 import { Panel } from '@/components/ui/panel'
 import { StatTile } from '@/components/ui/stat-tile'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
@@ -194,7 +196,7 @@ export function FamiliesPage() {
           Could not load families. {summary.error.message}
         </p>
       ) : !s ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
+        <Loader />
       ) : s.families === 0 ? (
         <Panel title="No family list loaded yet">
           <p className="p-4 text-sm">
@@ -263,9 +265,9 @@ export function FamiliesPage() {
           <p className="text-xs text-muted-foreground">
             Source: {s.sourceFile ?? 'family export'} from the voter software (“MLABO Voter Address
             Family” report)
-            {s.loadedAt ? `, loaded ${formatDateTime(s.loadedAt)}` : ''}. Villages matched to the AC
-            217 village list; polling stations from the Collector’s map. ZP gat, PS gan and council
-            ward splits need the SEC delimitation list.
+            {s.loadedAt ? `, loaded ${formatDateTime(s.loadedAt)}` : ''}. Villages matched to the AC{' '}
+            {constituency()?.acNumber} village list; polling stations from the Collector’s map. ZP
+            gat, PS gan and council ward splits need the SEC delimitation list.
           </p>
         </>
       )}
@@ -992,12 +994,14 @@ function FamilyList({
         <span className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
           {list.data ? `${number.format(total)} families` : ''}
           <Button
+            loading={exporting}
             type="button"
             variant="outline"
             disabled={exporting || total === 0}
             onClick={() => void onExport()}
           >
-            <Download className="size-4" aria-hidden /> {exporting ? 'Exporting…' : 'Export CSV'}
+            {!exporting && <Download className="size-4" aria-hidden />}{' '}
+            {exporting ? 'Exporting…' : 'Export CSV'}
           </Button>
         </span>
       </form>
@@ -1086,7 +1090,7 @@ function FamilyList({
             ) : (
               <tr>
                 <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
-                  {list.isPending ? 'Loading…' : 'No families match.'}
+                  {list.isPending ? <Loader variant="inline" /> : 'No families match.'}
                 </td>
               </tr>
             )}
@@ -1185,7 +1189,7 @@ function FamilyDialog({
       {family.isError ? (
         <p className="text-sm text-critical">Could not load the family. {family.error.message}</p>
       ) : !f ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+        <Loader />
       ) : (
         <div className="flex flex-col gap-4 text-sm">
           <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2">

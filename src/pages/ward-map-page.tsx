@@ -12,6 +12,7 @@ import { number } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { constituency } from '@/api/referenceApi'
+import { Loader } from '@/components/ui/loader'
 
 /** Where the map opens before it fits the placed wards: the constituency's centre (database), else India */
 const centre = (): L.LatLngTuple => {
@@ -138,7 +139,7 @@ export function WardMapPage() {
             </label>
           </header>
           {query.isPending ? (
-            <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+            <Loader />
           ) : listed.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-muted-foreground">
               No complaints in this period. Tick “All” to list every ward.

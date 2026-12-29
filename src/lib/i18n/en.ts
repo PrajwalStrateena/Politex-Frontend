@@ -2,6 +2,8 @@
  * English labels: the source of truth and the fallback for Hindi and Marathi.
  * Keys are grouped by screen. `{name}` placeholders are filled in by `t()`.
  */
+import { modulesEn } from './modules'
+
 export const en = {
   // Language switcher
   'language.label': 'Language',
@@ -12,6 +14,8 @@ export const en = {
   // Navigation
   'nav.overview': 'Overview',
   'nav.administration': 'Administration',
+  'nav.citizen': 'Citizen service',
+  'nav.campaign': 'Campaign',
   'nav.dashboard': 'Dashboard',
   'nav.grievances': 'Grievances',
   'nav.alerts': 'Alerts',
@@ -25,6 +29,7 @@ export const en = {
   'nav.families': 'Families',
   'nav.workDone': 'Work done',
   'nav.events': 'Events',
+  'nav.expenses': 'Expenses',
   'nav.superData': 'Super Data',
   'nav.assistant': 'AI Assistant',
   'nav.masters': 'Masters',
@@ -189,6 +194,7 @@ export const en = {
   'elections.facts': 'Constituency facts',
   'elections.source': 'Source',
   'elections.lastUpdated': 'last updated {date}',
+  ...modulesEn,
 } as const
 
 export type MessageKey = keyof typeof en

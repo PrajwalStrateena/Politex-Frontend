@@ -12,6 +12,8 @@ interface SidebarProps {
   /** Brand shown at the top; `collapsedBrand` replaces it when collapsed */
   brand: ReactNode
   collapsedBrand?: ReactNode
+  /** Shown at the bottom when the labels show, e.g. the office's constituency */
+  footer?: ReactNode
   /** Desktop: icons-only mode */
   collapsed?: boolean
   /** Mobile: drawer visibility */
@@ -28,6 +30,7 @@ export function Sidebar({
   footerItems = [],
   brand,
   collapsedBrand = brand,
+  footer,
   collapsed = false,
   mobileOpen = false,
   onMobileClose,
@@ -57,7 +60,7 @@ export function Sidebar({
       >
         <div
           className={cn(
-            'flex h-14 shrink-0 items-center border-b border-sidebar-border px-4',
+            'flex h-16 shrink-0 items-center border-b border-sidebar-border px-5',
             iconsOnly && 'justify-center px-0',
           )}
         >
@@ -72,17 +75,17 @@ export function Sidebar({
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-3">
+        <nav className="flex-1 [scrollbar-width:thin] [scrollbar-color:var(--color-sidebar-border)_transparent] overflow-y-auto py-4">
           {sections.map((section) => (
-            <div key={section.title} className="mb-3 px-3">
+            <div key={section.title} className="mb-5 px-3 last:mb-2">
               {iconsOnly ? (
                 <div className="mx-3 mb-2 border-t border-sidebar-border" aria-hidden />
               ) : (
-                <p className="mb-1 px-2 text-[10px] font-semibold tracking-widest text-sidebar-muted uppercase">
+                <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-sidebar-muted uppercase">
                   {section.title}
                 </p>
               )}
-              <ul className="flex flex-col gap-0.5">
+              <ul className="flex flex-col gap-1">
                 {section.items.map((item) => (
                   <SidebarLink
                     key={item.path}
@@ -95,6 +98,10 @@ export function Sidebar({
             </div>
           ))}
         </nav>
+
+        {footer && !iconsOnly && (
+          <div className="shrink-0 border-t border-sidebar-border p-3">{footer}</div>
+        )}
 
         {footerItems.length > 0 && (
           <ul className="flex flex-col gap-0.5 border-t border-sidebar-border p-3">
@@ -133,15 +140,15 @@ function SidebarLink({ item, iconsOnly, onNavigate }: SidebarLinkProps) {
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
-          iconsOnly && 'justify-center',
+          'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+          iconsOnly && 'justify-center px-0',
           isActive
-            ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-[inset_3px_0_0_var(--color-accent)]'
-            : 'hover:bg-sidebar-accent hover:text-foreground',
+            ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-primary'
+            : 'hover:bg-sidebar-accent hover:text-sidebar-active-foreground',
         )
       }
     >
-      <Icon className="size-4 shrink-0" aria-hidden />
+      <Icon className="size-[18px] shrink-0" aria-hidden />
       {iconsOnly ? (
         <span className="sr-only">{item.label}</span>
       ) : (
@@ -188,11 +195,11 @@ function SidebarGroup({ item, onNavigate }: { item: NavItem; onNavigate?: () => 
         aria-controls={open ? submenuId : undefined}
         onClick={() => setToggled(!open)}
         className={cn(
-          'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors hover:bg-sidebar-accent hover:text-foreground',
+          'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-active-foreground',
           within && 'font-semibold text-sidebar-active-foreground',
         )}
       >
-        <Icon className="size-4 shrink-0" aria-hidden />
+        <Icon className="size-[18px] shrink-0" aria-hidden />
         <span className="flex-1 truncate text-left">{item.label}</span>
         <ChevronDown
           className={cn('size-3.5 shrink-0 transition-transform', !open && '-rotate-90')}
@@ -202,7 +209,7 @@ function SidebarGroup({ item, onNavigate }: { item: NavItem; onNavigate?: () => 
       {open && (
         <ul
           id={submenuId}
-          className="mt-0.5 ml-4 flex flex-col gap-0.5 border-l border-sidebar-border pl-2"
+          className="mt-1 ml-5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5"
         >
           {item.children?.map((child) => (
             <li key={child.path}>
@@ -211,14 +218,14 @@ function SidebarGroup({ item, onNavigate }: { item: NavItem; onNavigate?: () => 
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-2 rounded-md px-2 py-1 text-[12.5px] transition-colors',
+                    'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
                     isActive
-                      ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-[inset_3px_0_0_var(--color-accent)]'
-                      : 'hover:bg-sidebar-accent hover:text-foreground',
+                      ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground'
+                      : 'hover:bg-sidebar-accent hover:text-sidebar-active-foreground',
                   )
                 }
               >
-                <child.icon className="size-3.5 shrink-0" aria-hidden />
+                <child.icon className="size-4 shrink-0" aria-hidden />
                 <span className="truncate">{child.label}</span>
               </NavLink>
             </li>

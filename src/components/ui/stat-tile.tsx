@@ -35,20 +35,20 @@ export function StatTile({
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-col gap-1.5 rounded-xl border bg-card p-4 shadow-card',
+        'relative flex min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-border/80 bg-card p-5 shadow-card transition-shadow hover:shadow-raised',
         className,
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="truncate text-[13px] font-medium text-muted-foreground">{label}</p>
         {Icon && (
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent-foreground">
-            <Icon className="size-3.5" aria-hidden />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <Icon className="size-4" aria-hidden />
           </span>
         )}
       </div>
       <div className="flex items-end justify-between gap-2">
-        <p className="text-2xl font-semibold tracking-tight">{value}</p>
+        <p className="text-3xl font-bold tracking-tight tabular-nums">{value}</p>
         {trend && <Sparkline values={trend} />}
       </div>
       {delta !== undefined && (

@@ -55,6 +55,10 @@ export interface DocSummary {
   // Voter roll
   partNo?: number | null
   section?: string | null
+  /** Voters per section, from the section printed on each voter's page */
+  sections?: { name: string; voters: number }[]
+  /** Voters whose box the strip cut split in two, joined back into one record */
+  joined?: number
   // Form 20
   candidates?: string[]
   columnTotals?: number[]
@@ -222,6 +226,11 @@ export const documentsService = {
   editRecord: (id: number, recordId: number, body: { data?: object; status: RecordStatus }) =>
     apiClient.patch<DocRecord>(`/documents/${id}/records/${recordId}`, body),
   check: (id: number) => apiClient.post<DocDetail>(`/documents/${id}/check`),
+  /** Every record still to check accepted as read; those without a serial or name stay */
+  acceptAll: (id: number) =>
+    apiClient.post<DocDetail & { accepted: number; left: number }>(
+      `/documents/${id}/records/accept-all`,
+    ),
   setElection: (id: number, electionId: number) =>
     apiClient.put<DocDetail>(`/documents/${id}/election`, { electionId }),
   save: (id: number, input: SaveInput) => apiClient.post<DocDetail>(`/documents/${id}/save`, input),
@@ -293,6 +302,7 @@ export function useDocumentMutations() {
     }),
     stop: useMutation({ mutationFn: documentsService.stop, onSuccess: refresh }),
     check: useMutation({ mutationFn: documentsService.check, onSuccess: refresh }),
+    acceptAll: useMutation({ mutationFn: documentsService.acceptAll, onSuccess: refresh }),
     setElection: useMutation({
       mutationFn: ({ id, electionId }: { id: number; electionId: number }) =>
         documentsService.setElection(id, electionId),
@@ -304,6 +314,8 @@ export function useDocumentMutations() {
       onSuccess: (detail) => {
         refresh(detail)
         void queryClient.invalidateQueries({ queryKey: ['constituency'] })
+        // The saved voters show on the Voter roll and Voter map straight away
+        void queryClient.invalidateQueries({ queryKey: ['voter-roll'] })
       },
     }),
     editRecord: useMutation({

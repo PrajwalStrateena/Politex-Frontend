@@ -67,13 +67,13 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="flex size-11 items-center justify-center rounded-xl bg-linear-to-br from-hero-from to-hero-to text-accent shadow-card">
             <LayoutDashboard className="size-5" aria-hidden />
           </span>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{t('dashboard.title')}</h1>
+            <h1 className="text-2xl font-bold">{t('dashboard.title')}</h1>
             <p className="text-sm text-muted-foreground">
               {t('dashboard.subtitle', {
                 area: summary.data?.areaName ?? me.data?.geoScopeName ?? constituency()?.name ?? '',
@@ -81,7 +81,7 @@ export function DashboardPage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-col items-start gap-1 sm:items-end">
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
           {updated > 0 && (
             <p className="text-xs text-muted-foreground tabular-nums">
               {t('dashboard.updated', { time: time.format(updated) })}
@@ -91,7 +91,7 @@ export function DashboardPage() {
             <div className="flex flex-wrap items-start gap-3 sm:justify-end">
               {ai.data?.available && (
                 <Button variant="outline" onClick={() => setBriefing(true)}>
-                  <Sparkles className="size-4 text-accent" aria-hidden /> AI briefing
+                  <Sparkles className="size-4 text-primary" aria-hidden /> AI briefing
                 </Button>
               )}
               <WardFilter />

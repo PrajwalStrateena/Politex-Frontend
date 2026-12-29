@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
+import { Loader } from '@/components/ui/loader'
 import { RequireAuth } from '@/features/auth'
 import { ReferenceGate } from '@/features/auth/components/reference-gate'
 import { LoginPage } from '@/pages/login-page'
@@ -78,6 +79,10 @@ const SuperDataPage = lazy(() =>
 const EventsPage = lazy(() =>
   import('@/pages/events-page').then((m) => ({ default: m.EventsPage })),
 )
+// oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
+const ExpensesPage = lazy(() =>
+  import('@/pages/expenses-page').then((m) => ({ default: m.ExpensesPage })),
+)
 
 // oxlint-disable-next-line react/only-export-components -- route module, not hot-reloaded UI
 const VoterRollPage = lazy(() =>
@@ -94,7 +99,7 @@ const FamiliesPage = lazy(() =>
   import('@/pages/families-page').then((m) => ({ default: m.FamiliesPage })),
 )
 
-const loading = <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+const loading = <Loader />
 
 const chatPage = (
   <Suspense fallback={loading}>
@@ -180,6 +185,12 @@ const eventsPage = (
   </Suspense>
 )
 
+const expensesPage = (
+  <Suspense fallback={loading}>
+    <ExpensesPage />
+  </Suspense>
+)
+
 const voterRollPage = (
   <Suspense fallback={loading}>
     <VoterRollPage />
@@ -229,6 +240,7 @@ export const router = createBrowserRouter([
       { path: 'privacy', element: privacyPage },
       { path: 'work-done', element: workDonePage },
       { path: 'events', element: eventsPage },
+      { path: 'expenses', element: expensesPage },
       { path: 'super-data', element: superDataPage },
       { path: 'election-history', element: electionHistoryPage },
       { path: 'documents', element: documentsPage },

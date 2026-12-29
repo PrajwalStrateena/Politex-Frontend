@@ -144,6 +144,7 @@ export function CsvImportDialog({ config, onClose }: CsvImportDialogProps) {
           Back
         </Button>
         <Button
+          loading={importCsv.isPending}
           size="sm"
           disabled={!canImport || importCsv.isPending}
           onClick={() => void runImport()}

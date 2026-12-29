@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
+import { Landmark } from 'lucide-react'
 import { Outlet, useLocation } from 'react-router'
+import { constituency, constituencyLabel } from '@/api/referenceApi'
 import { Header } from '@/components/layout/header'
 import { HeaderActions } from '@/components/layout/header-actions'
 import { Sidebar } from '@/components/layout/sidebar'
@@ -11,9 +13,30 @@ import { useUiStore } from '@/store/ui-store'
 
 function LogoMark() {
   return (
-    <span className="flex size-8 items-center justify-center rounded-lg bg-linear-to-br from-hero-from to-hero-to text-sm font-bold text-accent shadow-card">
+    <span className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-hero-from to-hero-to text-base font-bold text-accent shadow-card">
       {env.VITE_APP_NAME.charAt(0)}
     </span>
+  )
+}
+
+/** The office this copy of Politex serves */
+function OfficeCard() {
+  const place = constituency()
+  if (!place) return null
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-sidebar-border bg-sidebar-accent px-3 py-2.5">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-card text-sidebar-foreground shadow-xs ring-1 ring-sidebar-border">
+        <Landmark className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-[13px] font-semibold text-sidebar-active-foreground">
+          {constituencyLabel()}
+        </span>
+        <span className="block truncate text-[11px] text-sidebar-muted">
+          {[place.district, place.state].filter(Boolean).join(', ') || 'Assembly constituency'}
+        </span>
+      </span>
+    </div>
   )
 }
 
@@ -67,17 +90,18 @@ export function AppLayout() {
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
         brand={
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-3">
             <LogoMark />
             <span className="flex flex-col leading-none">
-              <span className="text-sm font-bold tracking-[0.18em] text-foreground">
+              <span className="text-[15px] font-bold tracking-[0.18em] text-sidebar-active-foreground">
                 {env.VITE_APP_NAME}
               </span>
-              <span className="mt-1 text-[10px] text-sidebar-muted">Campaign intelligence</span>
+              <span className="mt-1 text-[11px] text-sidebar-muted">Campaign intelligence</span>
             </span>
           </span>
         }
         collapsedBrand={<LogoMark />}
+        footer={<OfficeCard />}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header

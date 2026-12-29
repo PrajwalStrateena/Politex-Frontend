@@ -33,6 +33,31 @@ describe('AiDraftDialog', () => {
     expect(screen.getByLabelText(/Message/)).toHaveValue('Edited')
   })
 
+  it('reports an edited copy as EDITED, and a draft never used as REJECTED (P04)', async () => {
+    const decide = vi.spyOn(aiService, 'decide').mockResolvedValue({ id: 5, outcome: 'EDITED' })
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    const run = vi
+      .fn()
+      .mockResolvedValueOnce({ ...local('पहिला मसुदा'), suggestionId: 5 })
+      .mockResolvedValueOnce({ ...local('Second draft'), suggestionId: 6 })
+    const onClose = vi.fn()
+    renderPage(<AiDraftDialog title="Reply" run={run} onClose={onClose} />)
+
+    const box = await screen.findByLabelText(/Message/)
+    await userEvent.type(box, ' बदल')
+    await userEvent.click(screen.getByRole('button', { name: /Copy/ }))
+    expect(decide).toHaveBeenCalledWith(5, 'EDITED', 'पहिला मसुदा बदल')
+
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'en')
+    await waitFor(() => expect(screen.getByLabelText(/Message/)).toHaveValue('Second draft'))
+    // The footer's Close (the dialog's corner X has the same name)
+    const closes = screen.getAllByRole('button', { name: 'Close' })
+    await userEvent.click(closes.find((b) => b.textContent === 'Close')!)
+    expect(decide).toHaveBeenCalledWith(6, 'REJECTED', undefined)
+    expect(decide).toHaveBeenCalledTimes(2)
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('says why when the AI cannot answer', async () => {
     const run = vi.fn().mockRejectedValue(new Error('No AI model is set up for this.'))
     renderPage(<AiDraftDialog title="Reply" run={run} onClose={() => {}} />)

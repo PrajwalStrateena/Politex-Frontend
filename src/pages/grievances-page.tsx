@@ -21,6 +21,7 @@ import { useComplaints, useComplaintsMeta, type ComplaintListParams } from '@/ap
 import { useDashboardSummary } from '@/api/constituencyApi'
 import { useMasterOptions } from '@/api/mastersApi'
 import { Button } from '@/components/ui/button'
+import { Loader } from '@/components/ui/loader'
 import { inputClass } from '@/features/masters/components/master-form-dialog'
 import {
   ComplaintFormDialog,
@@ -485,9 +486,11 @@ export function GrievancesPage() {
       >
         <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5 text-xs">
           <span className="font-semibold">
-            {list.isPending
-              ? 'Loading…'
-              : `${number.format(total)} complaint${total === 1 ? '' : 's'}`}
+            {list.isPending ? (
+              <Loader variant="inline" />
+            ) : (
+              `${number.format(total)} complaint${total === 1 ? '' : 's'}`
+            )}
           </span>
           {list.isFetching && !list.isPending && (
             <span className="text-muted-foreground">Updating…</span>
